@@ -1,68 +1,34 @@
-# Production Dockerfile for Red Hat Server Deployment
-# Optimized for backend services without browser dependencies
+# Ultra-fast production build - use pre-built binaries only
+FROM node:18-alpine
 
-FROM node:18-alpine AS base
-
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies for Red Hat compatibility and native compilation
-RUN apk add --no-cache \
-    curl \
-    wget \
-    git \
-    bash \
-    python3 \
-    make \
-    g++ \
-    sqlite \
-    sqlite-dev \
-    && rm -rf /var/cache/apk/*
+# Copy package files
+COPY package.production.json package.json
 
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
+# Install dependencies with maximum speed optimizations
+# Skip all scripts, use pre-built binaries, disable optional dependencies
+RUN npm config set target_platform linux && \
+    npm config set target_arch x64 && \
+    npm config set cache /tmp/.npm && \
+    npm ci --only=production --no-audit --no-fund --silent --ignore-scripts --no-optional --prefer-offline && \
+    npm cache clean --force
 
-# Copy production package files
-COPY package.production.json ./package.json
+# Copy application files
+COPY server/ ./server/
+COPY src/ ./src/
+COPY chrome-extension/ ./chrome-extension/
+COPY security/ ./security/
 
-# Install production dependencies only
-RUN npm install && npm cache clean --force
+# Create directories
+RUN mkdir -p logs temp uploads
 
-# Copy application source code
-COPY . .
-
-# Remove unnecessary files for production
-RUN rm -rf \
-    tests/ \
-    __tests__/ \
-    *.test.js \
-    *.spec.js \
-    test-*.js \
-    Dockerfile.playwright \
-    playwright.config.js \
-    .github/ \
-    docs/ \
-    *.md
-
-# Create necessary directories
-RUN mkdir -p logs data exports reports && \
-    chown -R nodejs:nodejs /app
-
-# Set environment variables for production
+# Set environment
 ENV NODE_ENV=production
-ENV PORT=3001
-ENV HOST=0.0.0.0
+ENV PORT=3000
 
-# Switch to non-root user
-USER nodejs
+# Expose port
+EXPOSE 3000
 
-# Expose backend port
-EXPOSE 3001
-
-# Health check for backend services
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:3001/health || exit 1
-
-# Start the application
+# Start application
 CMD ["node", "server/index.js"]

@@ -1,0 +1,41 @@
+# Ultra-fast Dockerfile without SQLite3 dependencies
+# Uses in-memory database for faster builds and development
+
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files for dependency installation
+COPY package.nosqlite.json package.json
+COPY package-lock.json* ./
+
+# Install dependencies (no native compilation needed)
+RUN npm ci --only=production --no-audit --no-fund --silent --prefer-offline && \
+    npm cache clean --force
+
+# Copy application files
+COPY server/ ./server/
+COPY src/ ./src/
+COPY *.js ./
+COPY *.json ./
+COPY *.md ./
+COPY index.html ./
+
+# Create necessary directories
+RUN mkdir -p reports exports data
+
+# Set environment variables
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV DATABASE_TYPE=memory
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"
+
+# Start the application
+CMD ["npm", "start"]

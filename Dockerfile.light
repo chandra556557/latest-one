@@ -1,0 +1,33 @@
+# Lightweight Docker image for the Playwright Testing Suite
+# This version excludes heavy browser binaries for faster builds
+
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Install dependencies (excluding Playwright browsers)
+RUN npm ci --only=production --ignore-scripts
+
+# Copy application source
+COPY . .
+
+# Create necessary directories
+RUN mkdir -p server/data exports reports
+
+# Set environment variables
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3000/health || exit 1
+
+# Start the application
+CMD ["node", "server/index.js"]

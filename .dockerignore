@@ -1,0 +1,187 @@
+# Docker ignore file to optimize build performance
+# This file excludes unnecessary files from Docker build context
+
+# Node.js dependencies and cache
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.yarn/
+.pnpm-debug.log*
+
+# Large directories causing slow builds (2GB+ total)
+ml_service/
+allure-report/
+allure-results/
+recordings/
+test-videos/
+dist/
+
+# Development and testing files
+tests/
+__tests__/
+*.test.js
+*.test.ts
+*.spec.js
+*.spec.ts
+test-*.js
+test-*.ts
+*.test.tsx
+*.spec.tsx
+coverage/
+.nyc_output/
+jest.config.*
+vitest.config.*
+vitest.coverage.config.js
+
+# Playwright specific files (not needed in production)
+playwright.config.js
+playwright-report/
+test-results/
+Dockerfile.playwright
+playwright-main/
+
+# Additional test directories and Playwright main folder
+tests/
+playwright-main/
+recordings/
+
+# Development tools and configs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Git and version control
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Documentation and markdown files
+*.md
+docs/
+README*
+CHANGELOG*
+LICENSE*
+CONTRIBUTING*
+SECURITY*
+SUPPORT*
+
+# Environment and config files (keep only production)
+.env
+.env.local
+.env.development
+.env.test
+.env.example
+.bolt/
+
+# Build artifacts and temporary files
+dist/
+build/
+.next/
+.nuxt/
+.cache/
+.temp/
+.tmp/
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.atom/
+.brackets.json
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Large directories that aren't needed in production
+exports/
+reports/
+allure-report/
+allure-results/
+
+# Chrome extension development files (keeping for production deployment)
+
+# ML service (if running separately)
+ml_service/
+
+# Jenkins and CI/CD files
+jenkins/
+Jenkinsfile
+.github/
+
+# Backup and script files
+scripts/backup.sh
+scripts/monitoring.sh
+*.backup
+*.bak
+
+# Demo and example files
+*demo*.html
+*demo*.js
+*demo*.png
+ai-demo-*.png
+codegen-demo.html
+
+# Development server files
+start-servers*.ps1
+start-servers*.bat
+startup_complete.bat
+
+# Database files (if using external DB)
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# Security files (keeping security/ directory for production config)
+
+# Package lock files (keep only one)
+yarn.lock
+pnpm-lock.yaml
+
+# TypeScript build info
+*.tsbuildinfo
+
+# ESLint cache
+.eslintcache
+
+# Parcel cache
+.parcel-cache/
+
+# Storybook build outputs
+.out/
+.storybook/
+
+# Temporary folders
+tmp/
+temp/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
