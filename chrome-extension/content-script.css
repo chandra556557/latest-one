@@ -1,0 +1,324 @@
+/* AI Playwright Testing Suite - Content Script Styles */
+
+/* Inspection Mode Styles */
+.ai-playwright-inspecting {
+    cursor: crosshair !important;
+}
+
+.ai-playwright-highlight {
+    position: relative !important;
+    outline: 2px solid #667eea !important;
+    outline-offset: 2px !important;
+    background-color: rgba(102, 126, 234, 0.1) !important;
+    transition: all 0.2s ease !important;
+    z-index: 999999 !important;
+}
+
+.ai-playwright-highlight:hover {
+    outline-color: #4CAF50 !important;
+    background-color: rgba(76, 175, 80, 0.15) !important;
+    box-shadow: 0 0 10px rgba(76, 175, 80, 0.3) !important;
+}
+
+/* Element Info Tooltip */
+.ai-playwright-tooltip {
+    position: absolute !important;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    color: white !important;
+    padding: 12px 16px !important;
+    border-radius: 8px !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    z-index: 1000000 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+    max-width: 350px !important;
+    min-width: 200px !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    transform: translateY(10px) !important;
+    transition: all 0.3s ease !important;
+}
+
+.ai-playwright-tooltip.show {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+}
+
+.ai-playwright-tooltip::before {
+    content: '' !important;
+    position: absolute !important;
+    top: -8px !important;
+    left: 20px !important;
+    width: 0 !important;
+    height: 0 !important;
+    border-left: 8px solid transparent !important;
+    border-right: 8px solid transparent !important;
+    border-bottom: 8px solid #667eea !important;
+}
+
+.ai-playwright-tooltip-header {
+    font-weight: 600 !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.ai-playwright-tooltip-content {
+    display: grid !important;
+    gap: 6px !important;
+}
+
+.ai-playwright-tooltip-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+}
+
+.ai-playwright-tooltip-label {
+    font-weight: 500 !important;
+    opacity: 0.9 !important;
+    min-width: 60px !important;
+}
+
+.ai-playwright-tooltip-value {
+    font-family: 'Courier New', monospace !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    padding: 2px 6px !important;
+    border-radius: 3px !important;
+    font-size: 11px !important;
+    word-break: break-all !important;
+    flex: 1 !important;
+}
+
+/* Recording Mode Styles */
+.ai-playwright-recording {
+    position: relative !important;
+}
+
+.ai-playwright-recording::after {
+    content: '🔴 REC' !important;
+    position: fixed !important;
+    top: 20px !important;
+    right: 20px !important;
+    background: #dc3545 !important;
+    color: white !important;
+    padding: 8px 12px !important;
+    border-radius: 20px !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    z-index: 1000001 !important;
+    animation: ai-playwright-pulse 1s infinite !important;
+    box-shadow: 0 2px 10px rgba(220, 53, 69, 0.3) !important;
+}
+
+@keyframes ai-playwright-pulse {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* Action Feedback */
+.ai-playwright-action-feedback {
+    position: absolute !important;
+    background: #28a745 !important;
+    color: white !important;
+    padding: 6px 10px !important;
+    border-radius: 4px !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    z-index: 1000002 !important;
+    pointer-events: none !important;
+    animation: ai-playwright-fadeInOut 2s ease !important;
+}
+
+@keyframes ai-playwright-fadeInOut {
+    0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+    20% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-10px) scale(0.8); }
+}
+
+/* Element Selection Styles */
+.ai-playwright-selected {
+    outline: 3px solid #4CAF50 !important;
+    outline-offset: 2px !important;
+    background-color: rgba(76, 175, 80, 0.2) !important;
+    box-shadow: 0 0 15px rgba(76, 175, 80, 0.4) !important;
+}
+
+.ai-playwright-candidate {
+    outline: 2px dashed #FF9800 !important;
+    outline-offset: 1px !important;
+    background-color: rgba(255, 152, 0, 0.1) !important;
+}
+
+/* AI Analysis Overlay */
+.ai-playwright-analysis-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: rgba(0, 0, 0, 0.8) !important;
+    z-index: 1000003 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+.ai-playwright-analysis-content {
+    background: white !important;
+    padding: 30px !important;
+    border-radius: 12px !important;
+    max-width: 500px !important;
+    width: 90% !important;
+    text-align: center !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
+}
+
+.ai-playwright-analysis-title {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    margin-bottom: 15px !important;
+    color: #333 !important;
+}
+
+.ai-playwright-analysis-progress {
+    width: 100% !important;
+    height: 6px !important;
+    background: #f0f0f0 !important;
+    border-radius: 3px !important;
+    overflow: hidden !important;
+    margin-bottom: 15px !important;
+}
+
+.ai-playwright-analysis-progress-bar {
+    height: 100% !important;
+    background: linear-gradient(90deg, #667eea, #764ba2) !important;
+    border-radius: 3px !important;
+    transition: width 0.3s ease !important;
+    animation: ai-playwright-progress 2s infinite !important;
+}
+
+@keyframes ai-playwright-progress {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.ai-playwright-analysis-status {
+    font-size: 14px !important;
+    color: #666 !important;
+    margin-bottom: 20px !important;
+}
+
+.ai-playwright-spinner {
+    display: inline-block !important;
+    width: 20px !important;
+    height: 20px !important;
+    border: 2px solid #f3f3f3 !important;
+    border-top: 2px solid #667eea !important;
+    border-radius: 50% !important;
+    animation: ai-playwright-spin 1s linear infinite !important;
+    margin-right: 10px !important;
+}
+
+@keyframes ai-playwright-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Notification Styles */
+.ai-playwright-notification {
+    position: fixed !important;
+    top: 20px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    background: #333 !important;
+    color: white !important;
+    padding: 12px 20px !important;
+    border-radius: 6px !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: 14px !important;
+    z-index: 1000004 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+    animation: ai-playwright-slideDown 0.3s ease !important;
+}
+
+.ai-playwright-notification.success {
+    background: #28a745 !important;
+}
+
+.ai-playwright-notification.error {
+    background: #dc3545 !important;
+}
+
+.ai-playwright-notification.warning {
+    background: #ffc107 !important;
+    color: #333 !important;
+}
+
+@keyframes ai-playwright-slideDown {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* Element Path Visualization */
+.ai-playwright-path-highlight {
+    outline: 1px solid rgba(102, 126, 234, 0.5) !important;
+    background-color: rgba(102, 126, 234, 0.05) !important;
+}
+
+/* Selector Strength Indicator */
+.ai-playwright-selector-strength {
+    position: absolute !important;
+    top: -25px !important;
+    right: 0 !important;
+    background: #333 !important;
+    color: white !important;
+    padding: 2px 6px !important;
+    border-radius: 3px !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    z-index: 1000005 !important;
+}
+
+.ai-playwright-selector-strength.strong {
+    background: #28a745 !important;
+}
+
+.ai-playwright-selector-strength.medium {
+    background: #ffc107 !important;
+    color: #333 !important;
+}
+
+.ai-playwright-selector-strength.weak {
+    background: #dc3545 !important;
+}
+
+/* Disable pointer events during analysis */
+.ai-playwright-analyzing * {
+    pointer-events: none !important;
+}
+
+/* Hide extension elements from screenshots */
+.ai-playwright-tooltip,
+.ai-playwright-notification,
+.ai-playwright-analysis-overlay,
+.ai-playwright-action-feedback {
+    -webkit-transform: translateZ(0) !important;
+    transform: translateZ(0) !important;
+}

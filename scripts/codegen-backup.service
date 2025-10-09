@@ -1,0 +1,48 @@
+[Unit]
+Description=Codegen Application Backup Service
+Documentation=https://github.com/your-org/codegen
+After=network.target codegen.service
+Wants=codegen.service
+
+[Service]
+Type=oneshot
+User=codegen
+Group=codegen
+WorkingDirectory=/opt/codegen
+Environment=NODE_ENV=production
+EnvironmentFile=-/opt/codegen/.env.production
+
+# Backup configuration
+Environment=BACKUP_BASE_DIR=/opt/codegen/backups
+Environment=RETENTION_DAYS=30
+Environment=COMPRESS_BACKUPS=true
+Environment=ENCRYPT_BACKUPS=false
+Environment=ENCRYPTION_KEY_FILE=/etc/codegen/backup.key
+Environment=REMOTE_BACKUP=false
+
+# Start the backup process
+ExecStart=/opt/codegen/scripts/backup.sh
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/codegen/backups /opt/codegen/data /var/log/codegen
+
+# Resource limits
+LimitNOFILE=1024
+LimitNPROC=512
+MemoryLimit=1G
+CPUQuota=100%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=codegen-backup
+
+# Timeout settings
+TimeoutStartSec=3600
+
+[Install]
+WantedBy=multi-user.target

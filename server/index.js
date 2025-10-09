@@ -198,6 +198,7 @@ function broadcast(data) {
 
 // Routes
 app.use('/api/codegen', (req, res, next) => {
+  console.log(`🔍 Debug: Codegen route middleware hit - ${req.method} ${req.url}`);
   req.testRunner = testRunner;
   req.broadcast = broadcast;
   next();

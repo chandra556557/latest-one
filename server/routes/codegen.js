@@ -98,6 +98,56 @@ codegenService.on('recordingStopped', (data) => {
   broadcast({ type: 'recordingStopped', data });
 });
 
+// POST /api/codegen/generate - Generate code from recorded actions
+router.post('/generate', async (req, res) => {
+  try {
+    const { actions, language = 'javascript', framework = 'playwright' } = req.body;
+    
+    if (!actions || !Array.isArray(actions)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Actions array is required'
+      });
+    }
+
+    if (!codegenService.isReady()) {
+      return res.status(503).json({
+        success: false,
+        error: 'Codegen service is not ready'
+      });
+    }
+
+    // Create a temporary session for code generation
+    const tempSessionId = `temp_${Date.now()}`;
+    const tempSession = {
+      id: tempSessionId,
+      actions: actions,
+      language: language,
+      framework: framework,
+      generateAssertions: true,
+      healingMode: true,
+      status: 'active'
+    };
+
+    // Generate code from the actions
+    const generatedCode = await codegenService.generateCodeFromActions(tempSession);
+    
+    res.json({
+      success: true,
+      code: generatedCode,
+      language: language,
+      framework: framework,
+      actionsCount: actions.length
+    });
+  } catch (error) {
+    console.error('Error generating code:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 // GET /api/codegen/status - Check service status
 router.get('/status', (req, res) => {
   try {
@@ -179,7 +229,11 @@ router.post('/stop/:sessionId', async (req, res) => {
   try {
     const { sessionId } = req.params;
     
+    console.log(`🔍 Debug: Route handler called for stopping session ${sessionId}`);
+    
     const result = await codegenService.stopRecording(sessionId);
+    
+    console.log(`🔍 Debug: Route handler got result for session ${sessionId}:`, result);
     
     res.json({
       status: 'success',

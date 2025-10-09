@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright Codegen Demo - AI Chrome Extension</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .demo-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .demo-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .feature-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .feature-card p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .demo-form {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .interactive-elements {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .element-group {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+        }
+
+        .element-group h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-group, .radio-group {
+            margin: 10px 0;
+        }
+
+        .checkbox-group label, .radio-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input, .radio-group input {
+            margin-right: 8px;
+        }
+
+        .instructions {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .instructions h3 {
+            color: #0066cc;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .code-example {
+            background: #2d3748;
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .demo-section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Playwright Codegen Demo</h1>
+            <p>Experience AI-powered test generation with the Chrome Extension</p>
+        </div>
+
+        <div class="demo-section">
+            <h2>🚀 How Playwright Codegen Works in Chrome Extension</h2>
+            
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🎯 Native Recording</h3>
+                    <p>Start native Playwright recording directly from the Chrome extension. The extension communicates with the backend to launch Playwright's built-in codegen tool.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🌐 Multi-Language Support</h3>
+                    <p>Generate test code in JavaScript, TypeScript, Python, Java, or C#. Switch between languages seamlessly during or after recording.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🔄 Real-time Code Generation</h3>
+                    <p>Watch as your interactions are converted to Playwright test code in real-time. Each click, type, and navigation is captured.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🛡️ Smart Assertions</h3>
+                    <p>Automatically generate assertions for text content, visibility, and element states. Enable healing mode for robust selectors.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>📋 Step-by-Step Instructions</h2>
+            
+            <div class="instructions">
+                <h3>Using the Chrome Extension for Codegen:</h3>
+                <ol>
+                    <li>Open the <span class="highlight">AI Playwright Extension</span> popup</li>
+                    <li>Navigate to the <span class="highlight">🎬 Playwright Codegen</span> section</li>
+                    <li>Select your preferred <span class="highlight">programming language</span></li>
+                    <li>Configure recording options (Native Recording, Assertions, Healing Mode)</li>
+                    <li>Click <span class="highlight">🎬 Start Native Recording</span></li>
+                    <li>Interact with this demo page (click buttons, fill forms, etc.)</li>
+                    <li>Click <span class="highlight">⏹️ Stop Recording</span> when done</li>
+                    <li>Click <span class="highlight">📋 Get Generated Code</span> to view the test</li>
+                    <li>Use <span class="highlight">📋 Copy</span> or <span class="highlight">💾 Download</span> to save your test</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🎮 Interactive Demo Elements</h2>
+            <p>Use these elements to test the Playwright codegen functionality:</p>
+            
+            <div class="demo-form">
+                <h3>Sample Form</h3>
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" class="form-control" placeholder="Enter your username" data-testid="username-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" class="form-control" placeholder="Enter your email" data-testid="email-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" class="form-control" placeholder="Enter your password" data-testid="password-input">
+                </div>
+                
+                <button class="btn" onclick="handleLogin()" data-testid="login-button">Login</button>
+                <button class="btn btn-secondary" onclick="clearForm()" data-testid="clear-button">Clear</button>
+            </div>
+
+            <div class="interactive-elements">
+                <div class="element-group">
+                    <h4>Buttons & Actions</h4>
+                    <button class="btn" onclick="showAlert('Primary button clicked!')" data-testid="primary-btn">Primary Action</button>
+                    <button class="btn btn-success" onclick="showSuccess()" data-testid="success-btn">Success Action</button>
+                    <button class="btn btn-secondary" onclick="toggleVisibility()" data-testid="toggle-btn">Toggle Element</button>
+                </div>
+
+                <div class="element-group">
+                    <h4>Checkboxes</h4>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="feature1" data-testid="feature1-checkbox">
+                            Enable Feature 1
+                        </label>
+                        <label>
+                            <input type="checkbox" id="feature2" data-testid="feature2-checkbox">
+                            Enable Feature 2
+                        </label>
+                        <label>
+                            <input type="checkbox" id="feature3" data-testid="feature3-checkbox">
+                            Enable Feature 3
+                        </label>
+                    </div>
+                </div>
+
+                <div class="element-group">
+                    <h4>Radio Buttons</h4>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="plan" value="basic" data-testid="plan-basic">
+                            Basic Plan
+                        </label>
+                        <label>
+                            <input type="radio" name="plan" value="pro" data-testid="plan-pro">
+                            Pro Plan
+                        </label>
+                        <label>
+                            <input type="radio" name="plan" value="enterprise" data-testid="plan-enterprise">
+                            Enterprise Plan
+                        </label>
+                    </div>
+                </div>
+
+                <div class="element-group">
+                    <h4>Dropdown & Select</h4>
+                    <select class="form-control" id="country" data-testid="country-select">
+                        <option value="">Select Country</option>
+                        <option value="us">United States</option>
+                        <option value="uk">United Kingdom</option>
+                        <option value="ca">Canada</option>
+                        <option value="au">Australia</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="toggleElement" class="element-group" style="display: none;">
+                <h4>🎉 Hidden Element Revealed!</h4>
+                <p>This element was hidden and is now visible. Playwright codegen will capture the toggle action!</p>
+            </div>
+
+            <div id="messageArea" class="instructions" style="display: none;">
+                <h3 id="messageTitle">Action Result</h3>
+                <p id="messageContent">Your action result will appear here.</p>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>💡 Generated Code Example</h2>
+            <p>Here's what the generated Playwright test code might look like:</p>
+            
+            <div class="code-example">
+<pre>
+// JavaScript/TypeScript Example
+import { test, expect } from '@playwright/test';
+
+test('demo form interaction', async ({ page }) => {
+  await page.goto('http://localhost:3000/codegen-demo.html');
+  
+  // Fill form fields
+  await page.getByTestId('username-input').fill('testuser');
+  await page.getByTestId('email-input').fill('test@example.com');
+  await page.getByTestId('password-input').fill('password123');
+  
+  // Click login button
+  await page.getByTestId('login-button').click();
+  
+  // Verify success message
+  await expect(page.locator('#messageArea')).toBeVisible();
+  await expect(page.locator('#messageTitle')).toHaveText('Login Successful');
+  
+  // Select checkbox
+  await page.getByTestId('feature1-checkbox').check();
+  
+  // Select radio button
+  await page.getByTestId('plan-pro').check();
+  
+  // Select dropdown option
+  await page.getByTestId('country-select').selectOption('us');
+});
+</pre>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🔧 Backend Integration</h2>
+            
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🔗 API Endpoints</h3>
+                    <p><strong>POST /api/codegen/start-recording</strong><br>
+                    Starts a new Playwright recording session with specified language and options.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>⏹️ Session Management</h3>
+                    <p><strong>POST /api/codegen/stop-recording</strong><br>
+                    Stops the active recording session and finalizes the generated code.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>📋 Code Retrieval</h3>
+                    <p><strong>GET /api/codegen/generated-code</strong><br>
+                    Retrieves the generated test code from the active or completed session.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🔄 Language Conversion</h3>
+                    <p><strong>POST /api/codegen/convert</strong><br>
+                    Converts existing test code from one language to another.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function handleLogin() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (username && email && password) {
+                showMessage('Login Successful', `Welcome ${username}! Login completed successfully.`, 'success');
+            } else {
+                showMessage('Login Failed', 'Please fill in all required fields.', 'error');
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('username').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            showMessage('Form Cleared', 'All form fields have been cleared.', 'info');
+        }
+
+        function showAlert(message) {
+            alert(message);
+            showMessage('Alert Triggered', message, 'info');
+        }
+
+        function showSuccess() {
+            showMessage('Success Action', 'Success button was clicked! This demonstrates event handling.', 'success');
+        }
+
+        function toggleVisibility() {
+            const element = document.getElementById('toggleElement');
+            if (element.style.display === 'none') {
+                element.style.display = 'block';
+                showMessage('Element Shown', 'Hidden element is now visible.', 'info');
+            } else {
+                element.style.display = 'none';
+                showMessage('Element Hidden', 'Element is now hidden.', 'info');
+            }
+        }
+
+        function showMessage(title, content, type) {
+            const messageArea = document.getElementById('messageArea');
+            const messageTitle = document.getElementById('messageTitle');
+            const messageContent = document.getElementById('messageContent');
+            
+            messageTitle.textContent = title;
+            messageContent.textContent = content;
+            messageArea.style.display = 'block';
+            
+            // Add type-specific styling
+            messageArea.className = 'instructions';
+            if (type === 'success') {
+                messageArea.style.background = '#d4edda';
+                messageArea.style.borderColor = '#c3e6cb';
+                messageTitle.style.color = '#155724';
+            } else if (type === 'error') {
+                messageArea.style.background = '#f8d7da';
+                messageArea.style.borderColor = '#f5c6cb';
+                messageTitle.style.color = '#721c24';
+            } else {
+                messageArea.style.background = '#e7f3ff';
+                messageArea.style.borderColor = '#b3d9ff';
+                messageTitle.style.color = '#0066cc';
+            }
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                messageArea.style.display = 'none';
+            }, 5000);
+        }
+
+        // Add event listeners for form elements to demonstrate interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add change listeners to checkboxes
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const label = this.parentElement.textContent.trim();
+                    const status = this.checked ? 'enabled' : 'disabled';
+                    showMessage('Checkbox Changed', `${label} has been ${status}.`, 'info');
+                });
+            });
+
+            // Add change listeners to radio buttons
+            document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const label = this.parentElement.textContent.trim();
+                    showMessage('Radio Selected', `${label} has been selected.`, 'info');
+                });
+            });
+
+            // Add change listener to select dropdown
+            document.getElementById('country').addEventListener('change', function() {
+                if (this.value) {
+                    const selectedText = this.options[this.selectedIndex].text;
+                    showMessage('Country Selected', `Selected country: ${selectedText}`, 'info');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

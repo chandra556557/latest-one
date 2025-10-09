@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrome Extension Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-section {
+            background: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .test-section h2 {
+            color: #333;
+            border-bottom: 2px solid #007cba;
+            padding-bottom: 10px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-primary { background: #007cba; color: white; }
+        .btn-primary:hover { background: #005a87; }
+        
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #1e7e34; }
+        
+        .btn-warning { background: #ffc107; color: black; }
+        .btn-warning:hover { background: #e0a800; }
+        
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        
+        .form-group {
+            margin: 15px 0;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .checkbox-group, .radio-group {
+            margin: 10px 0;
+        }
+        
+        .checkbox-group label, .radio-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: normal;
+        }
+        
+        .checkbox-group input, .radio-group input {
+            margin-right: 8px;
+        }
+        
+        .result-area {
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+            min-height: 50px;
+        }
+        
+        .hidden-element {
+            display: none;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        
+        .dynamic-content {
+            border: 2px dashed #007cba;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .highlight {
+            background: yellow;
+            padding: 2px 4px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        th {
+            background: #f8f9fa;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Chrome Extension Test Page</h1>
+    <p>This page contains various elements to test the AI Playwright Chrome Extension features.</p>
+    
+    <div class="test-section">
+        <h2>🎯 Basic Interactions</h2>
+        <div class="button-group">
+            <button class="btn-primary" onclick="showAlert('Primary button clicked!')" data-testid="primary-btn">
+                Primary Button
+            </button>
+            <button class="btn-success" onclick="showSuccess()" data-testid="success-btn">
+                Success Button
+            </button>
+            <button class="btn-warning" onclick="showWarning()" data-testid="warning-btn">
+                Warning Button
+            </button>
+            <button class="btn-danger" onclick="showError()" data-testid="danger-btn">
+                Danger Button
+            </button>
+        </div>
+        
+        <div class="button-group">
+            <button onclick="toggleElement()" data-testid="toggle-btn">Toggle Hidden Element</button>
+            <button onclick="addDynamicContent()" data-testid="dynamic-btn">Add Dynamic Content</button>
+            <button onclick="openModal()" data-testid="modal-btn">Open Modal</button>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📝 Form Elements</h2>
+        <form id="testForm">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" class="form-control" placeholder="Enter username" data-testid="username-input">
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" class="form-control" placeholder="Enter email" data-testid="email-input">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" class="form-control" placeholder="Enter password" data-testid="password-input">
+            </div>
+            
+            <div class="form-group">
+                <label for="country">Country:</label>
+                <select id="country" class="form-control" data-testid="country-select">
+                    <option value="">Select Country</option>
+                    <option value="us">United States</option>
+                    <option value="uk">United Kingdom</option>
+                    <option value="ca">Canada</option>
+                    <option value="au">Australia</option>
+                    <option value="de">Germany</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="message">Message:</label>
+                <textarea id="message" class="form-control" rows="4" placeholder="Enter your message" data-testid="message-textarea"></textarea>
+            </div>
+            
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="newsletter" data-testid="newsletter-checkbox">
+                    Subscribe to newsletter
+                </label>
+                <label>
+                    <input type="checkbox" id="terms" data-testid="terms-checkbox">
+                    I agree to the terms and conditions
+                </label>
+                <label>
+                    <input type="checkbox" id="marketing" data-testid="marketing-checkbox">
+                    Receive marketing emails
+                </label>
+            </div>
+            
+            <div class="radio-group">
+                <p><strong>Preferred Contact Method:</strong></p>
+                <label>
+                    <input type="radio" name="contact" value="email" data-testid="contact-email">
+                    Email
+                </label>
+                <label>
+                    <input type="radio" name="contact" value="phone" data-testid="contact-phone">
+                    Phone
+                </label>
+                <label>
+                    <input type="radio" name="contact" value="sms" data-testid="contact-sms">
+                    SMS
+                </label>
+            </div>
+            
+            <div class="button-group">
+                <button type="submit" class="btn-primary" data-testid="submit-btn">Submit Form</button>
+                <button type="reset" class="btn-warning" data-testid="reset-btn">Reset Form</button>
+            </div>
+        </form>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 Data Display</h2>
+        <table data-testid="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>John Doe</td>
+                    <td>john@example.com</td>
+                    <td><span class="highlight">Active</span></td>
+                    <td>
+                        <button class="btn-primary" onclick="editUser(1)" data-testid="edit-user-1">Edit</button>
+                        <button class="btn-danger" onclick="deleteUser(1)" data-testid="delete-user-1">Delete</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>Jane Smith</td>
+                    <td>jane@example.com</td>
+                    <td>Inactive</td>
+                    <td>
+                        <button class="btn-primary" onclick="editUser(2)" data-testid="edit-user-2">Edit</button>
+                        <button class="btn-danger" onclick="deleteUser(2)" data-testid="delete-user-2">Delete</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>Bob Johnson</td>
+                    <td>bob@example.com</td>
+                    <td><span class="highlight">Active</span></td>
+                    <td>
+                        <button class="btn-primary" onclick="editUser(3)" data-testid="edit-user-3">Edit</button>
+                        <button class="btn-danger" onclick="deleteUser(3)" data-testid="delete-user-3">Delete</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔄 Dynamic Content</h2>
+        <div class="dynamic-content" id="dynamicArea" data-testid="dynamic-area">
+            <p>Dynamic content will appear here...</p>
+        </div>
+        
+        <div class="button-group">
+            <button onclick="loadContent('text')" data-testid="load-text-btn">Load Text</button>
+            <button onclick="loadContent('list')" data-testid="load-list-btn">Load List</button>
+            <button onclick="loadContent('form')" data-testid="load-form-btn">Load Form</button>
+            <button onclick="clearContent()" data-testid="clear-content-btn">Clear Content</button>
+        </div>
+    </div>
+    
+    <div id="hiddenElement" class="hidden-element" data-testid="hidden-element">
+        <h3>🎉 Hidden Element Revealed!</h3>
+        <p>This element was hidden and is now visible. Great for testing element visibility changes!</p>
+        <button onclick="hideElement()" data-testid="hide-element-btn">Hide Again</button>
+    </div>
+    
+    <div class="result-area" id="resultArea" data-testid="result-area">
+        <strong>Results will appear here...</strong>
+    </div>
+    
+    <!-- Modal -->
+    <div id="testModal" class="modal" data-testid="test-modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()" data-testid="close-modal">&times;</span>
+            <h2>Test Modal</h2>
+            <p>This is a modal dialog for testing modal interactions.</p>
+            <div class="form-group">
+                <label for="modalInput">Modal Input:</label>
+                <input type="text" id="modalInput" class="form-control" placeholder="Enter something" data-testid="modal-input">
+            </div>
+            <div class="button-group">
+                <button class="btn-primary" onclick="saveModal()" data-testid="save-modal-btn">Save</button>
+                <button class="btn-warning" onclick="closeModal()" data-testid="cancel-modal-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Basic alert functions
+        function showAlert(message) {
+            alert(message);
+            updateResult('Alert shown: ' + message);
+        }
+        
+        function showSuccess() {
+            updateResult('✅ Success action completed!');
+        }
+        
+        function showWarning() {
+            updateResult('⚠️ Warning action triggered!');
+        }
+        
+        function showError() {
+            updateResult('❌ Error action simulated!');
+        }
+        
+        // Toggle hidden element
+        function toggleElement() {
+            const element = document.getElementById('hiddenElement');
+            if (element.style.display === 'none' || element.style.display === '') {
+                element.style.display = 'block';
+                updateResult('Hidden element is now visible');
+            } else {
+                element.style.display = 'none';
+                updateResult('Element is now hidden');
+            }
+        }
+        
+        function hideElement() {
+            document.getElementById('hiddenElement').style.display = 'none';
+            updateResult('Element hidden again');
+        }
+        
+        // Dynamic content functions
+        function addDynamicContent() {
+            const area = document.getElementById('dynamicArea');
+            const newElement = document.createElement('div');
+            newElement.innerHTML = `<p>New dynamic content added at ${new Date().toLocaleTimeString()}</p>`;
+            newElement.style.background = '#d1ecf1';
+            newElement.style.padding = '10px';
+            newElement.style.margin = '5px 0';
+            newElement.style.borderRadius = '4px';
+            area.appendChild(newElement);
+            updateResult('Dynamic content added');
+        }
+        
+        function loadContent(type) {
+            const area = document.getElementById('dynamicArea');
+            let content = '';
+            
+            switch(type) {
+                case 'text':
+                    content = '<p>This is dynamically loaded text content.</p>';
+                    break;
+                case 'list':
+                    content = `
+                        <ul>
+                            <li>Dynamic item 1</li>
+                            <li>Dynamic item 2</li>
+                            <li>Dynamic item 3</li>
+                        </ul>
+                    `;
+                    break;
+                case 'form':
+                    content = `
+                        <div class="form-group">
+                            <label>Dynamic Input:</label>
+                            <input type="text" class="form-control" placeholder="Dynamic input field">
+                        </div>
+                        <button class="btn-primary">Dynamic Button</button>
+                    `;
+                    break;
+            }
+            
+            area.innerHTML = content;
+            updateResult(`Loaded ${type} content dynamically`);
+        }
+        
+        function clearContent() {
+            document.getElementById('dynamicArea').innerHTML = '<p>Dynamic content will appear here...</p>';
+            updateResult('Dynamic content cleared');
+        }
+        
+        // Modal functions
+        function openModal() {
+            document.getElementById('testModal').style.display = 'block';
+            updateResult('Modal opened');
+        }
+        
+        function closeModal() {
+            document.getElementById('testModal').style.display = 'none';
+            updateResult('Modal closed');
+        }
+        
+        function saveModal() {
+            const input = document.getElementById('modalInput').value;
+            updateResult(`Modal saved with input: "${input}"`);
+            closeModal();
+        }
+        
+        // Table functions
+        function editUser(id) {
+            updateResult(`Edit user ${id} clicked`);
+        }
+        
+        function deleteUser(id) {
+            if (confirm(`Are you sure you want to delete user ${id}?`)) {
+                updateResult(`User ${id} deleted`);
+            }
+        }
+        
+        // Form handling
+        document.getElementById('testForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            updateResult('Form submitted with data: ' + JSON.stringify(data, null, 2));
+        });
+        
+        // Result area update
+        function updateResult(message) {
+            const resultArea = document.getElementById('resultArea');
+            const timestamp = new Date().toLocaleTimeString();
+            resultArea.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+        }
+        
+        // Add event listeners for form elements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add change listeners to form elements
+            document.querySelectorAll('input, select, textarea').forEach(element => {
+                element.addEventListener('change', function() {
+                    updateResult(`${this.type || 'select'} element changed: ${this.id || this.name}`);
+                });
+            });
+            
+            // Close modal when clicking outside
+            window.addEventListener('click', function(event) {
+                const modal = document.getElementById('testModal');
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+        });
+        
+        // Initialize
+        updateResult('Test page loaded and ready for extension testing');
+    </script>
+</body>
+</html>

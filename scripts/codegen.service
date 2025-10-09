@@ -1,0 +1,67 @@
+[Unit]
+Description=Codegen Application
+Documentation=https://github.com/your-org/codegen
+After=network.target docker.service
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=codegen
+Group=codegen
+WorkingDirectory=/opt/codegen
+Environment=NODE_ENV=production
+Environment=COMPOSE_PROJECT_NAME=codegen
+Environment=COMPOSE_FILE=docker-compose.production.yml
+EnvironmentFile=-/opt/codegen/.env.production
+
+# Pre-start checks
+ExecStartPre=/usr/bin/docker-compose -f /opt/codegen/docker-compose.production.yml config -q
+ExecStartPre=/bin/bash -c 'if [ ! -f /opt/codegen/.env.production ]; then echo "Error: .env.production file not found"; exit 1; fi'
+
+# Start the application
+ExecStart=/usr/bin/docker-compose -f /opt/codegen/docker-compose.production.yml up -d
+ExecStartPost=/bin/sleep 10
+ExecStartPost=/opt/codegen/scripts/health-check.sh --timeout 60
+
+# Stop the application
+ExecStop=/usr/bin/docker-compose -f /opt/codegen/docker-compose.production.yml down --timeout 30
+
+# Reload configuration
+ExecReload=/usr/bin/docker-compose -f /opt/codegen/docker-compose.production.yml restart
+
+# Health check
+ExecReload=/opt/codegen/scripts/health-check.sh --timeout 30
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitInterval=60
+StartLimitBurst=3
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/codegen/data /opt/codegen/logs /opt/codegen/exports /opt/codegen/reports /var/log/codegen
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+MemoryLimit=4G
+CPUQuota=200%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=codegen
+
+# Timeout settings
+TimeoutStartSec=300
+TimeoutStopSec=60
+TimeoutReloadSec=30
+
+[Install]
+WantedBy=multi-user.target
+Alias=codegen.service

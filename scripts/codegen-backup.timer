@@ -1,0 +1,16 @@
+[Unit]
+Description=Codegen Application Backup Timer
+Documentation=https://github.com/your-org/codegen
+Requires=codegen-backup.service
+
+[Timer]
+# Run daily at 2:00 AM
+OnCalendar=daily
+Persistent=true
+AccuracySec=1min
+
+# Randomize start time by up to 30 minutes to avoid system load spikes
+RandomizedDelaySec=1800
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,42 @@
+{
+  "name": "playwright-testing-suite",
+  "version": "1.0.0",
+  "description": "Comprehensive Playwright testing suite with self-healing capabilities",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev:server": "node server/index.js"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.2.1",
+    "@tanstack/react-query": "^5.87.1",
+    "archiver": "^7.0.1",
+    "axios": "^1.11.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "lucide-react": "^0.344.0",
+    "ml-matrix": "^6.10.7",
+    "multer": "^2.0.2",
+    "node-fetch": "^3.3.2",
+    "pixelmatch": "^5.3.0",
+    "pngjs": "^7.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.62.0",
+    "react-hot-toast": "^2.6.0",
+    "react-router-dom": "^7.8.2",
+    "recharts": "^3.2.0",
+    "similarity": "^1.2.1",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7",
+    "ssim.js": "^3.5.0",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^13.0.0",
+    "ws": "^8.18.3",
+    "yup": "^1.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

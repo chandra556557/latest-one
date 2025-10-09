@@ -263,105 +263,196 @@ class CodegenService extends EventEmitter {
       };
     });
 
-    // Poll for recorded actions and generate code
-    const pollActions = async () => {
-      try {
-        const actions = await page.evaluate(() => {
-          if (!window.__playwrightRecorder) {
-            return [];
-          }
-          const recorded = window.__playwrightRecorder.actions || [];
-          window.__playwrightRecorder.actions = []; // Clear recorded actions
-          return recorded;
-        });
-
-        if (actions.length > 0) {
-          session.actions.push(...actions);
-          await this.generateCodeFromActions(session);
-          
-          this.emit('actionsRecorded', {
-            sessionId: session.id,
-            actions,
-            generatedCode: session.generatedCode
-          });
-        }
-      } catch (error) {
-        console.error('Error polling actions:', error);
-      }
-    };
-
-    // Poll every 500ms for new actions
-    session.pollInterval = setInterval(pollActions, 500);
   }
 
-  // Setup native Playwright recording using page.pause()
+  // Setup native Playwright recording using custom event listeners
   async setupNativeRecording(session) {
-    const { page, language, testIdAttribute } = session;
+    const { page, context, language, testIdAttribute } = session;
 
     try {
-      // Configure Playwright's test ID attribute if specified
-      if (testIdAttribute && testIdAttribute !== 'data-testid') {
-        await page.evaluate((attr) => {
-          if (window.playwright && window.playwright.selectors) {
-            window.playwright.selectors.setTestIdAttribute(attr);
-          }
-        }, testIdAttribute);
-      }
+      console.log(`🎬 Setting up native recording for session ${session.id}`);
 
-      // Set up event listeners to capture generated code from Playwright's recorder
-      await page.exposeFunction('__playwrightRecorderCodeGenerated', (code) => {
-        session.generatedCode = this.convertPlaywrightCodeToTargetLanguage(code, language);
-        session.lastCodeUpdate = Date.now();
-        
-        this.emit('actionsRecorded', {
-          sessionId: session.id,
-          generatedCode: session.generatedCode,
-          source: 'native-playwright'
-        });
-      });
+      // Initialize actions array
+      session.actions = session.actions || [];
 
-      // Inject script to monitor Playwright's recorder and extract generated code
+      // Set up event listeners for user interactions
+      await this.setupRecordingListeners(session);
+
+      // Add additional native recording capabilities
       await page.addInitScript(() => {
-        // Monitor for Playwright inspector/recorder
-        const checkForRecorder = () => {
-          if (window.playwright && window.playwright.recorder) {
-            // Hook into Playwright's code generation
-            const originalSetCode = window.playwright.recorder.setCode;
-            if (originalSetCode && !window.__playwrightHooked) {
-              window.__playwrightHooked = true;
-              window.playwright.recorder.setCode = function(code) {
-                originalSetCode.call(this, code);
-                if (window.__playwrightRecorderCodeGenerated) {
-                  window.__playwrightRecorderCodeGenerated(code);
+        // Enhanced recording script
+        window.__recordingActive = true;
+        window.__recordedActions = [];
+
+        // Enhanced smart selector generation function
+        window.__generateSelector = (element) => {
+          // Priority order for selector strategies
+          const strategies = [
+            () => element.getAttribute('data-testid') ? `[data-testid="${element.getAttribute('data-testid')}"]` : null,
+            () => element.id ? `#${element.id}` : null,
+            () => element.getAttribute('aria-label') ? `[aria-label="${element.getAttribute('aria-label')}"]` : null,
+            () => element.textContent?.trim() && element.textContent.trim().length < 50 ? `text=${JSON.stringify(element.textContent.trim())}` : null,
+            () => element.getAttribute('placeholder') ? `[placeholder="${element.getAttribute('placeholder')}"]` : null,
+            () => {
+              const role = element.getAttribute('role') || element.tagName.toLowerCase();
+              const name = element.textContent?.trim() || element.getAttribute('aria-label') || element.getAttribute('title');
+              return name && name.length < 50 ? `role=${role}[name="${name}"]` : null;
+            },
+            () => {
+              // Generate stable CSS selector as fallback
+              let selector = element.tagName.toLowerCase();
+              if (element.className) {
+                const stableClasses = element.className.split(' ').filter(c => 
+                  c.trim() && !c.match(/^(active|selected|hover|focus|disabled)$/)
+                );
+                if (stableClasses.length > 0) {
+                  selector += '.' + stableClasses[0];
                 }
-              };
+              }
+              return selector;
             }
+          ];
+
+          for (const strategy of strategies) {
+            const selector = strategy();
+            if (selector) {
+              return selector;
+            }
+          }
+          
+          return element.tagName.toLowerCase();
+        };
+
+        // Function to record actions
+        window.__recordAction = (action) => {
+          if (window.__recordingActive) {
+            window.__recordedActions.push({
+              ...action,
+              timestamp: Date.now(),
+              url: window.location.href
+            });
+            
+            // Trigger custom event for the extension to capture
+            window.dispatchEvent(new CustomEvent('playwrightActionRecorded', {
+              detail: action
+            }));
+          }
+        };
+
+        // Enhanced click tracking
+        document.addEventListener('click', (event) => {
+          if (!window.__recordingActive) return;
+          
+          const element = event.target;
+          const selector = window.__generateSelector(element);
+          
+          window.__recordAction({
+            type: 'click',
+            selector: selector,
+            element: {
+              tagName: element.tagName,
+              id: element.id,
+              className: element.className,
+              textContent: element.textContent?.trim()
+            }
+          });
+        }, true);
+
+        // Enhanced input tracking
+        document.addEventListener('input', (event) => {
+          if (!window.__recordingActive) return;
+          
+          const element = event.target;
+          if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+            const selector = window.__generateSelector(element);
+            
+            window.__recordAction({
+              type: 'fill',
+              selector: selector,
+              value: element.value,
+              element: {
+                tagName: element.tagName,
+                id: element.id,
+                className: element.className,
+                type: element.type
+              }
+            });
+          }
+        }, true);
+
+        // Navigation tracking
+        let lastUrl = window.location.href;
+        const checkUrlChange = () => {
+          if (window.location.href !== lastUrl) {
+            window.__recordAction({
+              type: 'navigate',
+              url: window.location.href,
+              previousUrl: lastUrl
+            });
+            lastUrl = window.location.href;
           }
         };
         
-        // Check periodically for recorder availability
-        const interval = setInterval(checkForRecorder, 1000);
+        // Check for URL changes
+        setInterval(checkUrlChange, 1000);
         
-        // Clean up after 30 seconds if recorder not found
-        setTimeout(() => clearInterval(interval), 30000);
+        // Listen for popstate events (back/forward navigation)
+        window.addEventListener('popstate', checkUrlChange);
       });
 
-      // Start Playwright's native recording by calling page.pause()
-      // This will open the Playwright Inspector with recording capabilities
-      console.log(`🎬 Starting native Playwright recording for session ${session.id}`);
-      
-      // Use setTimeout to call pause() after a brief delay to ensure page is ready
-      setTimeout(async () => {
-        try {
-          session.nativeRecorderActive = true;
-          await page.pause();
-        } catch (error) {
-          console.error('Error starting native recording:', error);
-          // Fallback to custom recording if native fails
-          session.useNativeRecording = false;
-          await this.setupRecordingListeners(session);
-        }
-      }, 1000);
+      // Set up polling to collect recorded actions
+       session.pollInterval = setInterval(async () => {
+         try {
+           // Check if session is still active and page is not closed
+           if (session.status !== 'recording' || !session.page || session.page.isClosed()) {
+             if (session.pollInterval) {
+               clearInterval(session.pollInterval);
+               session.pollInterval = null;
+             }
+             return;
+           }
+
+           const newActions = await session.page.evaluate(() => {
+             if (window.__recordedActions && window.__recordedActions.length > 0) {
+               const actions = [...window.__recordedActions];
+               window.__recordedActions = [];
+               return actions;
+             }
+             return [];
+           });
+
+           if (newActions.length > 0) {
+             session.actions.push(...newActions);
+             
+             // Generate code from actions
+             session.generatedCode = await this.generateCodeFromActions(session);
+             session.lastCodeUpdate = Date.now();
+             
+             this.emit('actionsRecorded', {
+               sessionId: session.id,
+               generatedCode: session.generatedCode,
+               source: 'native-recording',
+               actionsCount: session.actions.length,
+               newActionsCount: newActions.length
+             });
+
+             console.log(`📝 Recorded ${newActions.length} new actions for session ${session.id} (total: ${session.actions.length})`);
+           }
+         } catch (error) {
+           if (error.message.includes('Target page, context or browser has been closed')) {
+             // Clean up polling when page is closed
+             if (session.pollInterval) {
+               clearInterval(session.pollInterval);
+               session.pollInterval = null;
+             }
+           } else {
+             console.warn('Error polling for recorded actions:', error);
+           }
+         }
+       }, 1000);
+
+      console.log(`✅ Native recording setup complete for session ${session.id}`);
+      session.nativeRecorderActive = true;
 
     } catch (error) {
       console.error('Failed to setup native recording:', error);
@@ -371,7 +462,41 @@ class CodegenService extends EventEmitter {
     }
   }
 
-  // Convert Playwright's native generated code to target language
+  // Map language to Playwright's expected language format
+  mapLanguageToPlaywrightLanguage(language) {
+    const languageMap = {
+      'javascript': 'javascript',
+      'typescript': 'typescript',
+      'python': 'python',
+      'python-async': 'python-async',
+      'java': 'java',
+      'csharp': 'csharp'
+    };
+    return languageMap[language] || 'javascript';
+  }
+
+  // Build test code from recorded actions
+  buildTestFromActions(actions, language) {
+    if (!actions || actions.length === 0) {
+      return '';
+    }
+
+    const generator = this.getLanguageGenerator(language);
+    let code = generator.generateHeader();
+    
+    // Group actions by page/context
+    const actionGroups = this.groupActionsByContext(actions);
+    
+    for (const group of actionGroups) {
+      code += generator.generateTestCase(group, {
+        generateAssertions: true,
+        healingMode: true
+      });
+    }
+    
+    code += generator.generateFooter();
+    return code;
+  }
   convertPlaywrightCodeToTargetLanguage(playwrightCode, targetLanguage) {
     if (!playwrightCode || typeof playwrightCode !== 'string') {
       return '';
@@ -685,25 +810,64 @@ class CodegenService extends EventEmitter {
 
   // Stop recording session
   async stopRecording(sessionId) {
+    console.log(`🔍 Debug: Starting stopRecording for session ${sessionId}`);
     const session = this.recorderSessions.get(sessionId);
     if (!session) {
       throw new Error(`Recording session ${sessionId} not found`);
     }
 
+    console.log(`🔍 Debug: Found session ${sessionId}, status: ${session.status}`);
+
     try {
       // Handle native recording sessions
       if (session.useNativeRecording && session.nativeRecorderActive) {
-        console.log(`🛑 Stopping native Playwright recording for session ${sessionId}`);
+        console.log(`🛑 Stopping native recording for session ${sessionId}`);
         
-        // For native recording, we need to resume the page to exit pause mode
+        // Stop polling for actions
+        if (session.pollInterval) {
+          clearInterval(session.pollInterval);
+          session.pollInterval = null;
+        }
+
+        console.log(`🔍 Debug: About to collect remaining actions for session ${sessionId}`);
+
+        // Collect any remaining actions
         try {
-          await session.page.evaluate(() => {
-            if (window.playwright && window.playwright.resume) {
-              window.playwright.resume();
+          if (session.page && !session.page.isClosed()) {
+            const remainingActions = await session.page.evaluate(() => {
+              if (window.__recordedActions && window.__recordedActions.length > 0) {
+                const actions = [...window.__recordedActions];
+                window.__recordedActions = [];
+                window.__recordingActive = false;
+                return actions;
+              }
+              window.__recordingActive = false;
+              return [];
+            });
+
+            if (remainingActions.length > 0) {
+              session.actions.push(...remainingActions);
+              console.log(`📝 Collected ${remainingActions.length} final actions for session ${sessionId}`);
             }
-          });
+          }
         } catch (error) {
-          console.warn('Could not resume page programmatically:', error);
+          if (!error.message.includes('Target page, context or browser has been closed')) {
+            console.warn('Error collecting final actions:', error);
+          }
+        }
+        
+        // Generate code from recorded actions if we have any
+        if (session.actions && session.actions.length > 0) {
+          try {
+            session.generatedCode = await this.generateCodeFromActions(session);
+            console.log(`✅ Generated ${session.generatedCode.length} characters of code from ${session.actions.length} actions`);
+          } catch (error) {
+            console.warn('Error generating code from actions:', error);
+            session.generatedCode = '';
+          }
+        } else {
+          console.warn(`No actions recorded for session ${sessionId}`);
+          session.generatedCode = '';
         }
         
         session.nativeRecorderActive = false;
@@ -714,35 +878,84 @@ class CodegenService extends EventEmitter {
         }
         
         // Generate final code for custom recording
-        await this.generateCodeFromActions(session);
+        if (session.actions && session.actions.length > 0) {
+          try {
+            await this.generateCodeFromActions(session);
+          } catch (error) {
+            console.warn('Error generating code from actions:', error);
+            session.generatedCode = '';
+          }
+        } else {
+          session.generatedCode = '';
+        }
       }
       
-      // Close browser context
-      await session.context.close();
+      // Close browser context safely
+      try {
+        if (session.context && !session.context.isClosed) {
+          await session.context.close();
+        }
+      } catch (error) {
+        console.warn('Error closing browser context:', error);
+      }
       
       session.status = 'completed';
       session.endTime = Date.now();
       session.duration = session.endTime - session.startTime;
 
+      console.log(`🔍 Debug: About to emit recordingStopped event for session ${sessionId}`);
+
       this.emit('recordingStopped', {
         sessionId,
         duration: session.duration,
-        actionsCount: session.actions.length,
-        generatedCode: session.generatedCode,
+        actionsCount: session.actions ? session.actions.length : 0,
+        generatedCode: session.generatedCode || '',
         recordingMethod: session.useNativeRecording ? 'native' : 'custom'
       });
 
-      return {
+      console.log(`🔍 Debug: Emitted recordingStopped event for session ${sessionId}`);
+
+      // Store the result before removing the session
+      const result = {
         sessionId,
-        status: 'completed',
+        status: 'success',
         duration: session.duration,
-        actionsCount: session.actions.length,
-        generatedCode: session.generatedCode,
+        actionsCount: session.actions ? session.actions.length : 0,
+        generatedCode: session.generatedCode || '',
         recordingMethod: session.useNativeRecording ? 'native' : 'custom'
       };
+
+      console.log(`🔍 Debug: About to delete session ${sessionId} from memory`);
+
+      // Remove the session from memory to prevent background processes from continuing
+      this.recorderSessions.delete(sessionId);
+      console.log(`🗑️ Removed session ${sessionId} from memory`);
+
+      console.log(`🔍 Debug: Returning result for session ${sessionId}`);
+      return result;
     } catch (error) {
       console.error('Error stopping recording:', error);
-      throw new Error(`Failed to stop recording: ${error.message}`);
+      // Return success even if there are minor errors during cleanup
+      session.status = 'completed';
+      session.endTime = Date.now();
+      session.duration = session.endTime - session.startTime;
+      
+      // Store the result before removing the session
+      const result = {
+        sessionId,
+        status: 'success',
+        duration: session.duration,
+        actionsCount: session.actions ? session.actions.length : 0,
+        generatedCode: session.generatedCode || '',
+        recordingMethod: session.useNativeRecording ? 'native' : 'custom',
+        warning: `Stopped with warnings: ${error.message}`
+      };
+
+      // Remove the session from memory even if there were errors
+      this.recorderSessions.delete(sessionId);
+      console.log(`🗑️ Removed session ${sessionId} from memory (with warnings)`);
+      
+      return result;
     }
   }
 

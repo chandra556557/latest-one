@@ -1,0 +1,40 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad48" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4285f4;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a73e8;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="24" cy="24" r="21" fill="url(#grad48)" stroke="#1557b0" stroke-width="1.5"/>
+  
+  <!-- AI/Playwright symbol -->
+  <g transform="translate(9,9)">
+    <!-- Theater mask outline -->
+    <path d="M15 3 C21 3 27 7.5 27 15 C27 22.5 21 27 15 27 C9 27 3 22.5 3 15 C3 7.5 9 3 15 3 Z" 
+          fill="none" stroke="white" stroke-width="2"/>
+    
+    <!-- Eyes -->
+    <circle cx="10.5" cy="12" r="2.5" fill="white"/>
+    <circle cx="19.5" cy="12" r="2.5" fill="white"/>
+    
+    <!-- Pupils -->
+    <circle cx="10.5" cy="12" r="1" fill="#1a73e8"/>
+    <circle cx="19.5" cy="12" r="1" fill="#1a73e8"/>
+    
+    <!-- Smile -->
+    <path d="M9 19.5 Q15 22.5 21 19.5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    
+    <!-- AI indicator -->
+    <circle cx="24" cy="6" r="3" fill="#34a853"/>
+    <text x="24" y="8" text-anchor="middle" fill="white" font-size="3" font-weight="bold">AI</text>
+  </g>
+  
+  <!-- Playwright elements -->
+  <g transform="translate(6,36)">
+    <rect x="0" y="0" width="4" height="4" fill="#ff6d01" rx="1"/>
+    <rect x="6" y="0" width="4" height="4" fill="#34a853" rx="1"/>
+    <rect x="12" y="0" width="4" height="4" fill="#ea4335" rx="1"/>
+  </g>
+</svg>

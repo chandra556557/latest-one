@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrome Extension Debug Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .debug-section {
+            background: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .debug-section h2 {
+            color: #333;
+            border-bottom: 2px solid #007cba;
+            padding-bottom: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            background: #007cba;
+            color: white;
+        }
+        
+        button:hover {
+            background: #005a87;
+        }
+        
+        .result {
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+            min-height: 50px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; }
+    </style>
+</head>
+<body>
+    <h1>Chrome Extension Debug Page</h1>
+    
+    <div class="debug-section">
+        <h2>Extension Detection</h2>
+        <button onclick="checkExtension()">Check Extension Status</button>
+        <div id="extension-result" class="result"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>Backend Connection Test</h2>
+        <button onclick="testBackendConnection()">Test Backend Connection</button>
+        <div id="backend-result" class="result"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>Recording Test</h2>
+        <button onclick="testRecording()">Start Recording Test</button>
+        <button onclick="stopRecording()">Stop Recording</button>
+        <div id="recording-result" class="result"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>Interactive Elements for Testing</h2>
+        <button onclick="logAction('Button clicked')">Test Button</button>
+        <input type="text" placeholder="Test input field" onchange="logAction('Input changed: ' + this.value)">
+        <select onchange="logAction('Select changed: ' + this.value)">
+            <option value="">Choose option</option>
+            <option value="option1">Option 1</option>
+            <option value="option2">Option 2</option>
+        </select>
+        <div id="action-log" class="result"></div>
+    </div>
+
+    <script>
+        let currentSessionId = null;
+        let actionLog = [];
+        
+        function logAction(action) {
+            actionLog.push(`${new Date().toLocaleTimeString()}: ${action}`);
+            document.getElementById('action-log').textContent = actionLog.join('\n');
+        }
+        
+        function checkExtension() {
+            const result = document.getElementById('extension-result');
+            
+            // Check if extension is loaded by looking for injected scripts
+            const hasContentScript = document.querySelector('script[src*="content-script"]') !== null;
+            const hasInjectedScript = window.playwrightRecorder !== undefined;
+            
+            let status = 'Extension Status:\n';
+            status += `Content Script Detected: ${hasContentScript}\n`;
+            status += `Injected Script Detected: ${hasInjectedScript}\n`;
+            status += `Chrome Runtime Available: ${typeof chrome !== 'undefined' && chrome.runtime}\n`;
+            
+            if (typeof chrome !== 'undefined' && chrome.runtime) {
+                status += `Extension ID: ${chrome.runtime.id}\n`;
+            }
+            
+            result.textContent = status;
+            result.className = 'result ' + (hasContentScript || hasInjectedScript ? 'success' : 'warning');
+        }
+        
+        async function testBackendConnection() {
+            const result = document.getElementById('backend-result');
+            result.textContent = 'Testing backend connection...';
+            result.className = 'result';
+            
+            try {
+                // Test health endpoint
+                const healthResponse = await fetch('http://localhost:3001/api/health');
+                const healthData = await healthResponse.json();
+                
+                let status = 'Backend Connection Test:\n';
+                status += `Health Check: ✓ Success\n`;
+                status += `Server Status: ${healthData.status}\n`;
+                status += `Services: ${Object.keys(healthData.services).join(', ')}\n`;
+                
+                result.textContent = status;
+                result.className = 'result success';
+                
+            } catch (error) {
+                result.textContent = `Backend Connection Failed:\n${error.message}`;
+                result.className = 'result error';
+            }
+        }
+        
+        async function testRecording() {
+            const result = document.getElementById('recording-result');
+            result.textContent = 'Starting recording test...';
+            result.className = 'result';
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/codegen/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url: window.location.href,
+                        useNativeRecording: true,
+                        language: 'javascript'
+                    })
+                });
+                
+                const data = await response.json();
+                currentSessionId = data.data.sessionId;
+                
+                let status = 'Recording Started:\n';
+                status += `Session ID: ${currentSessionId}\n`;
+                status += `Status: ${data.data.status}\n`;
+                status += `Method: ${data.data.recordingMethod}\n`;
+                status += `Preview URL: ${data.data.previewUrl}\n\n`;
+                status += 'Now interact with the elements above to test recording...';
+                
+                result.textContent = status;
+                result.className = 'result success';
+                
+            } catch (error) {
+                result.textContent = `Recording Start Failed:\n${error.message}`;
+                result.className = 'result error';
+            }
+        }
+        
+        async function stopRecording() {
+            const result = document.getElementById('recording-result');
+            
+            if (!currentSessionId) {
+                result.textContent = 'No active recording session';
+                result.className = 'result warning';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`http://localhost:3001/api/codegen/stop/${currentSessionId}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                let status = 'Recording Stopped:\n';
+                status += `Session ID: ${currentSessionId}\n`;
+                status += `Actions Recorded: ${data.data.actions.length}\n`;
+                status += `Generated Code Length: ${data.data.code.length} characters\n\n`;
+                
+                if (data.data.actions.length > 0) {
+                    status += 'Sample Actions:\n';
+                    data.data.actions.slice(0, 3).forEach((action, i) => {
+                        status += `${i + 1}. ${action.type} - ${action.selector}\n`;
+                    });
+                } else {
+                    status += 'No actions were recorded. This indicates an issue with the recording system.';
+                }
+                
+                result.textContent = status;
+                result.className = 'result ' + (data.data.actions.length > 0 ? 'success' : 'warning');
+                
+                currentSessionId = null;
+                
+            } catch (error) {
+                result.textContent = `Recording Stop Failed:\n${error.message}`;
+                result.className = 'result error';
+            }
+        }
+        
+        // Auto-check extension on page load
+        window.addEventListener('load', () => {
+            setTimeout(checkExtension, 1000);
+        });
+    </script>
+</body>
+</html>

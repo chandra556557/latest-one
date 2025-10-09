@@ -339,41 +339,62 @@ class SelectorEngine {
     }
   }
 
+  // Generate a single best selector for an element (simplified version of generateSelectors)
+  async generateSelector(elementHandle, options = {}) {
+    if (!elementHandle || !elementHandle.page) {
+      throw new Error('Invalid element handle provided');
+    }
+
+    const page = elementHandle.page();
+    const selectors = await this.generateSelectors(page, elementHandle, options);
+    
+    if (!selectors || selectors.length === 0) {
+      throw new Error('No selectors could be generated for element');
+    }
+    
+    // Return the best selector (first one is highest scored)
+    return selectors[0].selector;
+  }
+
   // Calculate selector reliability score
   calculateSelectorScore(selector, count, isVisible, isEnabled) {
-    let score = 100;
+    let score = 0;
     
-    // Penalize multiple matches
-    if (count > 1) {
-      score -= (count - 1) * 20;
-    }
-    
-    // Penalize invisible elements
-    if (!isVisible) {
-      score -= 30;
-    }
-    
-    // Penalize disabled elements
-    if (!isEnabled) {
-      score -= 10;
-    }
-    
-    // Bonus for stable selector types
-    if (selector.includes('data-testid') || selector.includes('[data-test')) {
-      score += 20;
-    } else if (selector.startsWith('role=')) {
-      score += 15;
-    } else if (selector.includes('aria-label')) {
+    // Base score for uniqueness
+    if (count === 1) {
+      score += 50;
+    } else if (count <= 3) {
+      score += 30;
+    } else if (count <= 10) {
       score += 10;
-    } else if (selector.startsWith('#')) {
+    }
+    
+    // Visibility bonus
+    if (isVisible) {
+      score += 20;
+    }
+    
+    // Enabled state bonus
+    if (isEnabled) {
+      score += 10;
+    }
+    
+    // Selector type bonuses
+    if (selector.includes('[data-testid')) {
+      score += 30;
+    } else if (selector.includes('[role=')) {
+      score += 25;
+    } else if (selector.includes('[aria-label')) {
+      score += 20;
+    } else if (selector.includes('text=')) {
+      score += 15;
+    } else if (selector.includes('#')) {
+      score += 10;
+    } else if (selector.includes('.')) {
       score += 5;
     }
     
-    // Penalize complex selectors
-    const complexity = (selector.match(/[>\+~\s]/g) || []).length;
-    score -= complexity * 5;
-    
-    return Math.max(0, Math.min(100, score));
+    return score;
   }
 
   // Generate XPath for element

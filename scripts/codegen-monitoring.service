@@ -1,0 +1,62 @@
+[Unit]
+Description=Codegen Application Monitoring Service
+Documentation=https://github.com/your-org/codegen
+After=network.target codegen.service
+Wants=codegen.service
+
+[Service]
+Type=simple
+User=codegen
+Group=codegen
+WorkingDirectory=/opt/codegen
+Environment=NODE_ENV=production
+EnvironmentFile=-/opt/codegen/.env.production
+
+# Monitoring configuration
+Environment=MONITOR_INTERVAL=60
+Environment=LOG_FILE=/var/log/codegen/monitoring.log
+Environment=METRICS_FILE=/var/log/codegen/metrics.json
+Environment=CPU_THRESHOLD=80
+Environment=MEMORY_THRESHOLD=85
+Environment=DISK_THRESHOLD=90
+Environment=RESPONSE_TIME_THRESHOLD=5000
+Environment=ERROR_RATE_THRESHOLD=5
+Environment=BACKEND_URL=http://localhost:3001
+Environment=RETENTION_DAYS=7
+
+# Start the monitoring service
+ExecStart=/opt/codegen/scripts/monitoring.sh start
+ExecStop=/opt/codegen/scripts/monitoring.sh stop
+ExecReload=/bin/kill -HUP $MAINPID
+
+# Restart policy
+Restart=always
+RestartSec=30
+StartLimitInterval=300
+StartLimitBurst=5
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/codegen /opt/codegen/data
+
+# Resource limits
+LimitNOFILE=1024
+LimitNPROC=512
+MemoryLimit=512M
+CPUQuota=50%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=codegen-monitoring
+
+# Timeout settings
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+Also=codegen.service

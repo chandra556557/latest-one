@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "AI Playwright Testing Suite",
+  "version": "1.0.0",
+  "description": "AI-powered element inspector and test recorder for Playwright testing suite",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://localhost:3001/*",
+    "https://*/*",
+    "http://*/*",
+    "https://your-redhat-server.com:3001/*",
+    "http://your-redhat-server.com:3001/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content-script.js"],
+      "css": ["content-script.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI Playwright Testing Suite",
+    "default_icon": {
+      "16": "icons/icon16.svg",
+      "32": "icons/icon32.svg",
+      "48": "icons/icon48.svg",
+      "128": "icons/icon128.svg"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.svg",
+    "32": "icons/icon32.svg",
+    "48": "icons/icon48.svg",
+    "128": "icons/icon128.svg"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["injected-script.js", "ai-inspector.js", "config.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

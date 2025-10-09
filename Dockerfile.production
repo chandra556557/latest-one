@@ -1,0 +1,68 @@
+# Production Dockerfile for Red Hat Server Deployment
+# Optimized for backend services without browser dependencies
+
+FROM node:18-alpine AS base
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies for Red Hat compatibility and native compilation
+RUN apk add --no-cache \
+    curl \
+    wget \
+    git \
+    bash \
+    python3 \
+    make \
+    g++ \
+    sqlite \
+    sqlite-dev \
+    && rm -rf /var/cache/apk/*
+
+# Create non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
+# Copy production package files
+COPY package.production.json ./package.json
+
+# Install production dependencies only
+RUN npm install && npm cache clean --force
+
+# Copy application source code
+COPY . .
+
+# Remove unnecessary files for production
+RUN rm -rf \
+    tests/ \
+    __tests__/ \
+    *.test.js \
+    *.spec.js \
+    test-*.js \
+    Dockerfile.playwright \
+    playwright.config.js \
+    .github/ \
+    docs/ \
+    *.md
+
+# Create necessary directories
+RUN mkdir -p logs data exports reports && \
+    chown -R nodejs:nodejs /app
+
+# Set environment variables for production
+ENV NODE_ENV=production
+ENV PORT=3001
+ENV HOST=0.0.0.0
+
+# Switch to non-root user
+USER nodejs
+
+# Expose backend port
+EXPOSE 3001
+
+# Health check for backend services
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3001/health || exit 1
+
+# Start the application
+CMD ["node", "server/index.js"]

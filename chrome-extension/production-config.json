@@ -1,0 +1,138 @@
+{
+  "deployment": {
+    "environment": "production",
+    "platform": "redhat8",
+    "version": "1.0.0"
+  },
+  "backend": {
+    "url": "http://localhost:3001",
+    "healthEndpoint": "/api/health",
+    "timeout": 30000,
+    "retryAttempts": 3,
+    "retryDelay": 1000
+  },
+  "extension": {
+    "name": "AI Playwright Extension",
+    "version": "1.0.0",
+    "manifestVersion": 3,
+    "permissions": [
+      "activeTab",
+      "storage",
+      "scripting",
+      "tabs"
+    ],
+    "hostPermissions": [
+      "http://localhost:3001/*",
+      "<all_urls>"
+    ]
+  },
+  "chrome": {
+    "minimumVersion": "88",
+    "flags": [
+      "--disable-web-security",
+      "--disable-features=VizDisplayCompositor",
+      "--allow-running-insecure-content"
+    ],
+    "extensionPath": "/opt/ai-playwright-extension/chrome-extension"
+  },
+  "systemd": {
+    "serviceName": "ai-playwright-backend",
+    "user": "playwright",
+    "workingDirectory": "/opt/ai-playwright-extension",
+    "environment": {
+      "NODE_ENV": "production",
+      "PORT": "3001",
+      "LOG_LEVEL": "info"
+    },
+    "restart": "always",
+    "restartSec": 10
+  },
+  "firewall": {
+    "ports": [
+      "3001/tcp"
+    ],
+    "zones": [
+      "public"
+    ]
+  },
+  "monitoring": {
+    "healthCheck": {
+      "enabled": true,
+      "interval": 30,
+      "endpoint": "http://localhost:3001/api/health"
+    },
+    "logging": {
+      "level": "info",
+      "rotation": "daily",
+      "maxSize": "100MB",
+      "maxFiles": 7
+    }
+  },
+  "security": {
+    "cors": {
+      "enabled": true,
+      "origins": ["*"],
+      "methods": ["GET", "POST", "PUT", "DELETE"],
+      "headers": ["Content-Type", "Authorization"]
+    },
+    "rateLimit": {
+      "enabled": true,
+      "windowMs": 900000,
+      "max": 100
+    }
+  },
+  "paths": {
+    "installation": "/opt/ai-playwright-extension",
+    "extension": "/opt/ai-playwright-extension/chrome-extension",
+    "backend": "/opt/ai-playwright-extension/server",
+    "logs": "/var/log/ai-playwright-extension",
+    "config": "/etc/ai-playwright-extension"
+  },
+  "dependencies": {
+    "node": {
+      "version": ">=18.0.0",
+      "repository": "https://rpm.nodesource.com/setup_18.x"
+    },
+    "chrome": {
+      "version": ">=88.0.0",
+      "repository": "https://dl.google.com/linux/chrome/rpm/stable/x86_64"
+    },
+    "playwright": {
+      "version": ">=1.40.0",
+      "browsers": ["chromium", "firefox", "webkit"]
+    }
+  },
+  "validation": {
+    "preDeployment": [
+      "node --version",
+      "google-chrome --version",
+      "curl --version",
+      "systemctl --version"
+    ],
+    "postDeployment": [
+      "curl http://localhost:3001/api/health",
+      "systemctl status ai-playwright-backend",
+      "ls -la /opt/ai-playwright-extension/chrome-extension/manifest.json"
+    ]
+  },
+  "troubleshooting": {
+    "commonIssues": {
+      "portInUse": {
+        "command": "sudo lsof -i :3001",
+        "solution": "Kill process or change port"
+      },
+      "serviceNotStarting": {
+        "command": "sudo journalctl -u ai-playwright-backend.service",
+        "solution": "Check logs and dependencies"
+      },
+      "extensionNotLoading": {
+        "command": "chrome://extensions/",
+        "solution": "Check manifest and permissions"
+      },
+      "backendNotAccessible": {
+        "command": "sudo firewall-cmd --list-ports",
+        "solution": "Open port 3001 in firewall"
+      }
+    }
+  }
+}
