@@ -108,7 +108,8 @@ install_dependencies() {
         sqlite \
         openssl \
         firewalld \
-        logrotate
+        logrotate \
+        rsync
     
     success "System dependencies installed"
 }
@@ -147,17 +148,40 @@ create_directories() {
 deploy_application() {
     log "Deploying application code..."
     
-    # Copy application files
-    cp -r . "$PROJECT_DIR/"
+    # Get the script directory to find the project root
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+    
+    log "Copying files from: $PROJECT_ROOT"
+    log "Copying files to: $PROJECT_DIR"
+    
+    # Ensure we have the package.json file
+    if [ ! -f "$PROJECT_ROOT/package.json" ]; then
+        error "package.json not found in $PROJECT_ROOT"
+    fi
+    
+    # Copy application files (exclude .git, node_modules, and other unnecessary files)
+    rsync -av --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='*.log' \
+          --exclude='.env' --exclude='reports' --exclude='exports' \
+          "$PROJECT_ROOT/" "$PROJECT_DIR/"
+    
+    # Verify package.json was copied
+    if [ ! -f "$PROJECT_DIR/package.json" ]; then
+        error "Failed to copy package.json to $PROJECT_DIR"
+    fi
+    
+    log "Package.json successfully copied to $PROJECT_DIR"
     
     # Set ownership
     chown -R "$SERVICE_USER:$SERVICE_USER" "$PROJECT_DIR"
     
     # Install dependencies as service user
     cd "$PROJECT_DIR"
+    log "Installing npm dependencies in $PROJECT_DIR"
     sudo -u "$SERVICE_USER" npm install --production
     
     # Build frontend
+    log "Building frontend application"
     sudo -u "$SERVICE_USER" npm run build
     
     success "Application deployed"
