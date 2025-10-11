@@ -12,7 +12,8 @@ import {
   Video,
   Brain,
   Users,
-  FileText
+  FileText,
+  Server
 } from 'lucide-react';
 
 const navigation = [
@@ -21,6 +22,7 @@ const navigation = [
   { name: 'Test Builder', href: '/test-builder', icon: Plus },
   { name: 'Code Recorder', href: '/codegen', icon: Video },
   { name: 'POM Converter', href: '/pom', icon: FileText },
+  { name: 'Playwright Server', href: '/playwright-server', icon: Server },
   { name: 'Executions', href: '/executions', icon: Play },
   { name: 'Healing Center', href: '/healing', icon: Wrench },
   { name: 'AI Healing', href: '/ai-healing', icon: Brain },

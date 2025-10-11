@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # Main application service
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - PLAYWRIGHT_SERVER_URL=ws://playwright-server:53333/playwright
+      - CORS_ORIGIN=*
+      - ALLOWED_ORIGINS=http://localhost:*,https://localhost:*,http://*:3000,https://*:3000
+    depends_on:
+      playwright-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - playwright-network
+    restart: unless-stopped
+
+  # Playwright Server service with Microsoft Edge support
+  playwright-server:
+    image: jacoblincool/playwright:all
+    ports:
+      - "53333:53333"
+    environment:
+      - BROWSER_PORT=53333
+      - BROWSER_WS_ENDPOINT=/playwright
+      - NODE_ENV=production
+      - BROWSER=msedge
+      - DISPLAY=:99
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:53333/health", "||", "exit", "1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - playwright-network
+    restart: unless-stopped
+    volumes:
+      - playwright-cache:/ms-playwright
+      - ./recordings:/app/recordings
+      - ./test-results:/app/test-results
+
+  # Optional: Nginx reverse proxy for production
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    networks:
+      - playwright-network
+    restart: unless-stopped
+    profiles:
+      - production
+
+  # Optional: Database service
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=playwright_codegen
+      - POSTGRES_USER=playwright
+      - POSTGRES_PASSWORD=secure_password_change_me
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - playwright-network
+    restart: unless-stopped
+    profiles:
+      - database
+
+networks:
+  playwright-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  playwright-cache:
+    driver: local
+  postgres_data:
+    driver: local

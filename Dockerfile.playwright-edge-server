@@ -1,0 +1,18 @@
+# Microsoft Edge Playwright Server Dockerfile
+# Using the Microsoft Edge Playwright server image
+FROM jacoblincool/playwright:msedge-server
+
+# Set environment variables
+ENV BROWSER_PORT=53333
+ENV BROWSER_WS_ENDPOINT=/playwright
+ENV NODE_ENV=production
+
+# Expose the WebSocket port
+EXPOSE 53333
+
+# Health check to ensure the server is running
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD curl -f http://localhost:53333/health || exit 1
+
+# The base image already starts the Playwright server with Microsoft Edge
+# No additional CMD needed as the base image handles it

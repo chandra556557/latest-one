@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Main application service
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - PLAYWRIGHT_SERVER_URL=ws://playwright-server:53333/playwright
+    depends_on:
+      playwright-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - playwright-network
+
+  # Playwright Server service using Microsoft Edge (via all browsers image)
+  playwright-server:
+    image: jacoblincool/playwright:all
+    ports:
+      - "53333:53333"
+    environment:
+      - BROWSER_PORT=53333
+      - BROWSER_WS_ENDPOINT=/playwright
+      - NODE_ENV=production
+      - BROWSER=msedge
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:53333/health", "||", "exit", "1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - playwright-network
+    restart: unless-stopped
+
+  # Optional: Playwright Server with all browsers (for comprehensive testing)
+  playwright-server-all:
+    image: jacoblincool/playwright:all
+    ports:
+      - "53334:53333"
+    environment:
+      - BROWSER_PORT=53333
+      - BROWSER_WS_ENDPOINT=/playwright
+      - NODE_ENV=production
+    profiles:
+      - full-browsers
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:53333/health", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - playwright-network
+    restart: unless-stopped
+
+networks:
+  playwright-network:
+    driver: bridge
+
+volumes:
+  playwright-cache:
+    driver: local

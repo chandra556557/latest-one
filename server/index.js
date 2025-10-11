@@ -15,6 +15,7 @@ import testRunnerConfigRoutes from './routes/testRunnerConfig.js';
 import aiModelsRoutes from './routes/ai-models.js';
 import allureRoutes from './routes/allure.js';
 import pomRoutes from './routes/pom.js';
+import playwrightServerRoutes from './routes/playwright-server.js';
 import { specs, swaggerUi } from './swagger.js';
 import * as yup from 'yup';
 import { initializeDatabase, getDb } from './services/database.js';
@@ -222,6 +223,9 @@ app.use('/api/allure', allureRoutes);
 
 // POM conversion routes
 app.use('/api/pom', pomRoutes);
+
+// Playwright Server routes
+app.use('/api/playwright-server', playwrightServerRoutes);
 
 // Legacy routes (kept for backward compatibility)
 /**

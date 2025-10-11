@@ -16,6 +16,7 @@ import Collaboration from './pages/Collaboration';
 import CodegenRecorder from './components/CodegenRecorder';
 import AIHealingDashboard from './components/AIHealingDashboard';
 import POMConverter from './pages/POMConverter';
+import PlaywrightServer from './pages/PlaywrightServer';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,6 +50,7 @@ function App() {
               <Route path="/settings" element={<Settings />} />
                   <Route path="/codegen" element={<CodegenRecorder />} />
                   <Route path="/pom" element={<POMConverter />} />
+                  <Route path="/playwright-server" element={<PlaywrightServer />} />
                 </Routes>
               </main>
             </div>
