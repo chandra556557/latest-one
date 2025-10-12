@@ -84,13 +84,13 @@ fi
 
 # Step 3: Install Docker Compose
 print_header "INSTALLING DOCKER COMPOSE"
-if ! command -v docker-compose &> /dev/null; then
-    print_info "Installing Docker Compose..."
-    curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-    chmod +x /usr/local/bin/docker-compose
-    print_success "Docker Compose installed"
+if ! docker compose version &> /dev/null; then
+    print_info "Installing Docker Compose plugin..."
+    apt-get update
+    apt-get install -y docker-compose-plugin
+    print_success "Docker Compose plugin installed"
 else
-    print_success "Docker Compose already installed"
+    print_success "Docker Compose already available"
 fi
 
 # Step 4: Create application directory
@@ -189,10 +189,10 @@ print_success "Firewall configured (ports 3000, 53333 opened)"
 print_header "BUILDING AND STARTING APPLICATION"
 print_info "Building Docker images..."
 cd $APP_DIR
-docker-compose -f docker-compose.ubuntu.yml build --no-cache
+docker compose -f docker-compose.ubuntu.yml build --no-cache
 
 print_info "Starting application services..."
-docker-compose -f docker-compose.ubuntu.yml up -d
+docker compose -f docker-compose.ubuntu.yml up -d
 
 # Step 10: Wait for services to be ready
 print_info "Waiting for services to start..."
@@ -204,11 +204,11 @@ print_info "Checking application health..."
 
 # Check if containers are running
 cd $APP_DIR
-if docker-compose -f docker-compose.ubuntu.yml ps | grep -q "Up"; then
+if docker compose -f docker-compose.ubuntu.yml ps | grep -q "Up"; then
     print_success "Docker containers are running"
 else
     print_error "Some containers failed to start"
-    docker-compose -f docker-compose.ubuntu.yml logs
+    docker compose -f docker-compose.ubuntu.yml logs
     exit 1
 fi
 
@@ -226,7 +226,7 @@ print_header "CREATING MANAGEMENT SCRIPTS"
 cat > $APP_DIR/start.sh << 'EOF'
 #!/bin/bash
 cd /opt/playwright-codegen
-docker-compose -f docker-compose.ubuntu.yml up -d
+docker compose -f docker-compose.ubuntu.yml up -d
 echo "✅ Application started"
 EOF
 
@@ -234,7 +234,7 @@ EOF
 cat > $APP_DIR/stop.sh << 'EOF'
 #!/bin/bash
 cd /opt/playwright-codegen
-docker-compose -f docker-compose.ubuntu.yml down
+docker compose -f docker-compose.ubuntu.yml down
 echo "✅ Application stopped"
 EOF
 
@@ -242,7 +242,7 @@ EOF
 cat > $APP_DIR/restart.sh << 'EOF'
 #!/bin/bash
 cd /opt/playwright-codegen
-docker-compose -f docker-compose.ubuntu.yml restart
+docker compose -f docker-compose.ubuntu.yml restart
 echo "✅ Application restarted"
 EOF
 
@@ -251,13 +251,13 @@ cat > $APP_DIR/status.sh << 'EOF'
 #!/bin/bash
 cd /opt/playwright-codegen
 echo "=== Container Status ==="
-docker-compose -f docker-compose.ubuntu.yml ps
+docker compose -f docker-compose.ubuntu.yml ps
 echo ""
 echo "=== Application Health ==="
 curl -s http://localhost:3000/health || echo "Health check failed"
 echo ""
 echo "=== Logs (last 20 lines) ==="
-docker-compose -f docker-compose.ubuntu.yml logs --tail=20
+docker compose -f docker-compose.ubuntu.yml logs --tail=20
 EOF
 
 # Make scripts executable
@@ -276,8 +276,8 @@ After=docker.service
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=$APP_DIR
-ExecStart=/usr/local/bin/docker-compose -f docker-compose.ubuntu.yml up -d
-ExecStop=/usr/local/bin/docker-compose -f docker-compose.ubuntu.yml down
+ExecStart=/usr/bin/docker compose -f docker-compose.ubuntu.yml up -d
+ExecStop=/usr/bin/docker compose -f docker-compose.ubuntu.yml down
 TimeoutStartSec=0
 User=root
 
