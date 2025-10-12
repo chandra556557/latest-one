@@ -188,6 +188,7 @@ print_success "Firewall configured (ports 3000, 53333 opened)"
 # Step 9: Build and start application
 print_header "BUILDING AND STARTING APPLICATION"
 print_info "Building Docker images..."
+cd $APP_DIR
 docker-compose -f docker-compose.ubuntu.yml build --no-cache
 
 print_info "Starting application services..."
@@ -202,6 +203,7 @@ print_header "PERFORMING HEALTH CHECKS"
 print_info "Checking application health..."
 
 # Check if containers are running
+cd $APP_DIR
 if docker-compose -f docker-compose.ubuntu.yml ps | grep -q "Up"; then
     print_success "Docker containers are running"
 else
