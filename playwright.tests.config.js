@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
+  // Tighten global test timeout to avoid long hangs
+  timeout: 30000,
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -31,7 +33,17 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:5174',
+    baseURL: process.env.APP_BASE_URL || 'http://localhost:5175',
+
+    /* Force headless mode explicitly. */
+    headless: true,
+
+    /* Reduce action/navigation timeouts to shorten failure waits */
+    actionTimeout: 15000,
+    navigationTimeout: 30000,
+
+    /* Disable video to avoid heavy I/O during fast runs */
+    video: 'off',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',

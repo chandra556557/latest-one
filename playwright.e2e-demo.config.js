@@ -78,6 +78,9 @@ export default defineConfig({
     // Base URL for the application
     baseURL: process.env.APP_BASE_URL || 'http://localhost:5173',
     
+    // Force headless mode for CI and local runs triggered via code generator
+    headless: true,
+    
     // Collect trace when retrying the failed test
     trace: 'retain-on-failure',
     
@@ -197,7 +200,7 @@ export default defineConfig({
     },
     {
       command: 'npm run dev:server',
-      port: 3000,
+      port: 3001,
       timeout: 60000,
       reuseExistingServer: !process.env.CI,
       stdout: 'pipe',

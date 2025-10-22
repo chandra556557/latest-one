@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { 
   TestTube, 
@@ -13,12 +13,24 @@ import {
   Activity,
   Shield
 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import AIHealingWidget from '../components/AIHealingWidget';
+import { ResponsiveContainer } from 'recharts';
+
+const LineChart = lazy(() => import('recharts').then(m => ({ default: m.LineChart })));
+const Line = lazy(() => import('recharts').then(m => ({ default: m.Line })));
+const XAxis = lazy(() => import('recharts').then(m => ({ default: m.XAxis })));
+const YAxis = lazy(() => import('recharts').then(m => ({ default: m.YAxis })));
+const CartesianGrid = lazy(() => import('recharts').then(m => ({ default: m.CartesianGrid })));
+const Tooltip = lazy(() => import('recharts').then(m => ({ default: m.Tooltip })));
+const BarChart = lazy(() => import('recharts').then(m => ({ default: m.BarChart })));
+const Bar = lazy(() => import('recharts').then(m => ({ default: m.Bar })));
+const AIHealingWidget = lazy(() => import('../components/AIHealingWidget'));
+
+// Base API URL for dev/prod environments
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 // Fetch dashboard statistics from API
 const fetchDashboardStats = async () => {
-  const response = await fetch('/api/dashboard/stats');
+  const response = await fetch(`${API_BASE}/api/dashboard/stats`);
   if (!response.ok) {
     throw new Error('Failed to fetch dashboard statistics');
   }
@@ -36,7 +48,7 @@ export default function Dashboard() {
 
   const { data: healthData } = useQuery({
     queryKey: ['health'],
-    queryFn: () => fetch('/api/health').then(res => res.json()),
+    queryFn: () => fetch(`${API_BASE}/api/health`).then(res => res.json()),
     refetchInterval: 30000,
     retry: false,
     refetchOnWindowFocus: false,
@@ -44,7 +56,7 @@ export default function Dashboard() {
 
   const { data: analytics } = useQuery({
     queryKey: ['healing-analytics'],
-    queryFn: () => fetch('/api/healing/analytics').then(res => res.json()),
+    queryFn: () => fetch(`${API_BASE}/api/healing/analytics`).then(res => res.json()),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -170,7 +182,9 @@ export default function Dashboard() {
       {/* AI Healing Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
-          <AIHealingWidget showDetails={true} />
+          <Suspense fallback={<div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">Loading AI insights...</div>}>
+            <AIHealingWidget showDetails={true} />
+          </Suspense>
         </div>
         <div className="lg:col-span-2">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 transition-colors duration-200">
@@ -220,40 +234,42 @@ export default function Dashboard() {
             </div>
           </div>
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={dashboardStats?.healingTrends || []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis 
-                dataKey="date" 
-                stroke="#6b7280"
-                fontSize={12}
-                tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-              />
-              <YAxis stroke="#6b7280" fontSize={12} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'white', 
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="healingAttempts" 
-                stroke="#3B82F6" 
-                strokeWidth={2}
-                name="Healing Attempts"
-                dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="successfulHealings" 
-                stroke="#10B981" 
-                strokeWidth={2}
-                name="Successful Healings"
-                dot={{ fill: '#10B981', strokeWidth: 2, r: 4 }}
-              />
-            </LineChart>
+            <Suspense fallback={<div className="h-[300px]" />}> 
+              <LineChart data={dashboardStats?.healingTrends || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis 
+                  dataKey="date" 
+                  stroke="#6b7280"
+                  fontSize={12}
+                  tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                />
+                <YAxis stroke="#6b7280" fontSize={12} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'white', 
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                  }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="healingAttempts" 
+                  stroke="#3B82F6" 
+                  strokeWidth={2}
+                  name="Healing Attempts"
+                  dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="successfulHealings" 
+                  stroke="#10B981" 
+                  strokeWidth={2}
+                  name="Successful Healings"
+                  dot={{ fill: '#10B981', strokeWidth: 2, r: 4 }}
+                />
+              </LineChart>
+            </Suspense>
           </ResponsiveContainer>
         </div>
 
@@ -263,20 +279,22 @@ export default function Dashboard() {
             <h3 className="text-lg font-semibold text-gray-900">Test Distribution</h3>
           </div>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={dashboardStats?.testDistribution || []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="name" stroke="#6b7280" fontSize={12} />
-              <YAxis stroke="#6b7280" fontSize={12} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: 'white', 
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                }}
-              />
-              <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-            </BarChart>
+            <Suspense fallback={<div className="h-[300px]" />}> 
+              <BarChart data={dashboardStats?.testDistribution || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="name" stroke="#6b7280" fontSize={12} />
+                <YAxis stroke="#6b7280" fontSize={12} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'white', 
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                  }}
+                />
+                <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </Suspense>
           </ResponsiveContainer>
         </div>
       </div>

@@ -1,0 +1,8 @@
+{
+  "pageLoadTime": 3000,
+  "apiResponseTime": 1000,
+  "firstContentfulPaint": 1500,
+  "largestContentfulPaint": 2500,
+  "cumulativeLayoutShift": 0.1,
+  "firstInputDelay": 100
+}

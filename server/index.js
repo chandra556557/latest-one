@@ -1,3 +1,4 @@
+import './env-loader.js';
 import express from 'express';
 import cors from 'cors';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -16,9 +17,11 @@ import aiModelsRoutes from './routes/ai-models.js';
 import allureRoutes from './routes/allure.js';
 import pomRoutes from './routes/pom.js';
 import playwrightServerRoutes from './routes/playwright-server.js';
+import authRoutes from './routes/auth.js';
 import { specs, swaggerUi } from './swagger.js';
 import * as yup from 'yup';
 import { initializeDatabase, getDb } from './services/database.js';
+import compression from 'compression';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -120,10 +123,21 @@ app.get('/api/ai/elements', async (req, res) => {
 });
 
 // Middleware
-app.use(cors());
+// Disable CORS restrictions for development: allow all origins and methods
+const corsOptions = {
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  credentials: false,
+};
+app.use(cors(corsOptions));
+// Enable gzip compression for JSON/text responses; skip tiny bodies and already-compressed types
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '50mb' }));
 // Serve Allure HTML reports (generated under process.cwd()/allure-report/<executionId>)
-app.use('/allure-report', express.static(path.join(process.cwd(), 'allure-report')));
+app.use('/allure-report', express.static(path.join(process.cwd(), 'allure-report'), {
+  maxAge: '1h',
+  immutable: false
+}));
 
 // Simple body validation middleware using yup
 function validateBody(schema) {
@@ -227,6 +241,9 @@ app.use('/api/pom', pomRoutes);
 // Playwright Server routes
 app.use('/api/playwright-server', playwrightServerRoutes);
 
+// Authentication routes
+app.use('/auth', authRoutes);
+
 // Legacy routes (kept for backward compatibility)
 /**
  * @swagger
@@ -256,15 +273,46 @@ app.get('/api/test-suites', async (req, res) => {
     const db = getDb();
     const suites = await db.all('SELECT * FROM test_suites ORDER BY updatedAt DESC');
 
+    if (suites.length === 0) {
+      return res.json([]);
+    }
+
+    const suiteIds = suites.map(s => s.id);
+
+    // Fetch all cases for all suites in one query
+    const cases = await db.all(
+      `SELECT * FROM test_cases WHERE suite_id = ANY($1::text[])`,
+      [suiteIds]
+    );
+
+    const caseIds = cases.map(c => c.id);
+
+    // Fetch all steps for all cases in one query (guard if no cases)
+    const steps = caseIds.length > 0
+      ? await db.all(`SELECT * FROM test_steps WHERE case_id = ANY($1::text[])`, [caseIds])
+      : [];
+
+    // Group steps by case_id
+    const stepsByCaseId = new Map();
+    for (const step of steps) {
+      const arr = stepsByCaseId.get(step.case_id) || [];
+      arr.push(step);
+      stepsByCaseId.set(step.case_id, arr);
+    }
+
+    // Group cases by suite_id and attach steps
+    const casesBySuiteId = new Map();
+    for (const testCase of cases) {
+      testCase.steps = stepsByCaseId.get(testCase.id) || [];
+      const arr = casesBySuiteId.get(testCase.suite_id) || [];
+      arr.push(testCase);
+      casesBySuiteId.set(testCase.suite_id, arr);
+    }
+
+    // Attach tags and cases to suites
     for (const suite of suites) {
       suite.tags = JSON.parse(suite.tags || '[]');
-      const testCases = await db.all('SELECT * FROM test_cases WHERE suite_id = ?', suite.id);
-      suite.tests = testCases;
-
-      for (const testCase of testCases) {
-        const steps = await db.all('SELECT * FROM test_steps WHERE case_id = ?', testCase.id);
-        testCase.steps = steps;
-      }
+      suite.tests = casesBySuiteId.get(suite.id) || [];
     }
 
     res.json(suites);
@@ -352,14 +400,25 @@ app.post('/api/test-suites', async (req, res) => {
       for (const testCase of req.body.tests) {
         const caseId = testCase.id || uuidv4();
         await db.run(
-          'INSERT OR REPLACE INTO test_cases (id, suite_id, name, url, browser) VALUES (?, ?, ?, ?, ?)',
+          `INSERT INTO test_cases (id, suite_id, name, url, browser) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             suite_id = excluded.suite_id,
+             name = excluded.name,
+             url = excluded.url,
+             browser = excluded.browser`,
           [caseId, testSuiteData.id, testCase.name, testCase.url, testCase.browser]
         );
 
         if (testCase.steps) {
           for (const step of testCase.steps) {
             await db.run(
-              'INSERT OR REPLACE INTO test_steps (id, case_id, type, target, value, description) VALUES (?, ?, ?, ?, ?, ?)',
+              `INSERT INTO test_steps (id, case_id, type, target, value, description) VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 case_id = excluded.case_id,
+                 type = excluded.type,
+                 target = excluded.target,
+                 value = excluded.value,
+                 description = excluded.description`,
               [step.id || uuidv4(), caseId, step.type, step.target, step.value, step.description]
             );
           }
@@ -727,10 +786,25 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Database health check
+app.get('/api/health/db', async (req, res) => {
+  try {
+    await initializeDatabase();
+    const db = getDb();
+    const row = await db.get('SELECT 1 AS ok');
+    res.json({ status: 'ok', ok: !!row?.ok });
+  } catch (err) {
+    res.status(500).json({ status: 'error', detail: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 
 // Static files (must come after API routes)
-app.use(express.static(path.join(__dirname, '../dist')));
+app.use(express.static(path.join(__dirname, '../dist'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
+  immutable: process.env.NODE_ENV === 'production'
+}));
 
 // Serve React app for all other routes (must be last)
 app.use((req, res, next) => {

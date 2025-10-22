@@ -1,0 +1,40 @@
+{
+  "users": [
+    {
+      "id": "demo-user-1",
+      "username": "testuser1",
+      "email": "testuser1@example.com",
+      "password": "TestPassword123!",
+      "role": "user"
+    },
+    {
+      "id": "demo-user-2",
+      "username": "testuser2",
+      "email": "testuser2@example.com",
+      "password": "TestPassword123!",
+      "role": "admin"
+    }
+  ],
+  "products": [
+    {
+      "id": "product-1",
+      "name": "Demo Product 1",
+      "price": 29.99,
+      "category": "Electronics",
+      "inStock": true
+    },
+    {
+      "id": "product-2",
+      "name": "Demo Product 2",
+      "price": 49.99,
+      "category": "Books",
+      "inStock": false
+    }
+  ],
+  "settings": {
+    "theme": "light",
+    "language": "en",
+    "notifications": true,
+    "realTimeUpdates": true
+  }
+}

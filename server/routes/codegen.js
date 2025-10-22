@@ -1,5 +1,7 @@
 import express from 'express';
 import CodegenService from '../services/CodegenService.js';
+import { getDb } from '../services/database.js';
+import { randomUUID } from 'crypto';
 
 const router = express.Router();
 const codegenService = new CodegenService();
@@ -293,6 +295,54 @@ router.get('/code/:sessionId', (req, res) => {
     });
   } catch (error) {
     console.error('Error getting generated code:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error.message
+    });
+  }
+});
+
+// POST /api/codegen/save/:sessionId - Persist generated code to DB
+router.post('/save/:sessionId', async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const { language, code: bodyCode } = req.body || {};
+
+    let code = bodyCode;
+
+    if (!code) {
+      const session = codegenService.recorderSessions.get(sessionId);
+      if (!session) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Recording session not found'
+        });
+      }
+      code = codegenService.getGeneratedCode(sessionId, language);
+    }
+
+    if (!code || !code.trim()) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'No code available to save'
+      });
+    }
+
+    const id = randomUUID();
+    const db = getDb();
+    const now = new Date().toISOString();
+
+    await db.run(
+      'INSERT INTO generated_scripts (id, session_id, language, code, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, sessionId, language || 'current', code, now, now]
+    );
+
+    res.json({
+      status: 'success',
+      data: { id, sessionId, language: language || 'current' }
+    });
+  } catch (error) {
+    console.error('Error saving generated code:', error);
     res.status(500).json({
       status: 'error',
       message: error.message

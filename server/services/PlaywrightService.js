@@ -35,6 +35,10 @@ class PlaywrightService {
     }
 
     let browser;
+    const channel = process.env.PW_CHANNEL || process.env.AI_BROWSER_CHANNEL;
+    const noSandbox = process.env.PW_NO_SANDBOX === '1';
+    const args = noSandbox ? ['--no-sandbox', '--disable-dev-shm-usage'] : undefined;
+
     switch (browserName) {
       case 'firefox':
         browser = await firefox.launch({ headless: true });
@@ -43,7 +47,11 @@ class PlaywrightService {
         browser = await webkit.launch({ headless: true });
         break;
       default:
-        browser = await chromium.launch({ headless: true });
+        browser = await chromium.launch(Object.assign(
+          { headless: true },
+          channel ? { channel } : {},
+          args ? { args } : {}
+        ));
     }
 
     this.browsers.set(browserName, browser);

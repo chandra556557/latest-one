@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
-import { Bell, Search, User, Globe, Zap, Moon, Sun, Settings, ChevronDown } from 'lucide-react';
+import { Bell, Search, User, Globe, Zap, Moon, Sun, Settings, ChevronDown, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const handleLogout = () => {
+    logout();
+    toast.success('Logged out successfully');
+    navigate('/login');
+  };
   
   const notifications = [
     { id: 1, type: 'success', message: 'Test suite "Login Flow" passed successfully', time: '2 min ago' },
@@ -105,8 +115,12 @@ export default function Header() {
               className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
             >
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Test Engineer</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">admin@company.com</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  {user?.full_name || user?.username || 'Test Engineer'}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {user?.email || 'admin@company.com'}
+                </p>
               </div>
               <div className="p-2 bg-gray-100 dark:bg-gray-700 rounded-full">
                 <User className="w-5 h-5 text-gray-600 dark:text-gray-300" />
@@ -122,12 +136,22 @@ export default function Header() {
                     <User className="w-4 h-4 mr-3" />
                     Profile
                   </button>
-                  <button className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                  <button 
+                    onClick={() => {
+                      navigate('/settings');
+                      setShowUserMenu(false);
+                    }}
+                    className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  >
                     <Settings className="w-4 h-4 mr-3" />
                     Settings
                   </button>
                   <hr className="my-1 border-gray-200 dark:border-gray-700" />
-                  <button className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                  <button 
+                    onClick={handleLogout}
+                    className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4 mr-3" />
                     Sign out
                   </button>
                 </div>

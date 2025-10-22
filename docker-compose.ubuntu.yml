@@ -15,8 +15,7 @@ services:
       - CORS_ORIGIN=*
       - ALLOWED_ORIGINS=http://localhost:*,https://localhost:*,http://*:3000,https://*:3000
     depends_on:
-      playwright-server:
-        condition: service_healthy
+      - playwright-server
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 30s

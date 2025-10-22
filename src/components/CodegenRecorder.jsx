@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Square, Pause, Download, Code, Settings, Eye, Edit3, Copy, Trash2, RefreshCw } from 'lucide-react';
+import { Play, Square, Pause, Download, Save, Code, Settings, Eye, Edit3, Copy, Trash2, RefreshCw } from 'lucide-react';
 
 const CodegenRecorder = () => {
   const [isRecording, setIsRecording] = useState(false);
@@ -434,6 +434,51 @@ const CodegenRecorder = () => {
         button.textContent = originalText;
       }, 2000);
     });
+  };
+
+  const saveCode = async (sessionId) => {
+    const sid = sessionId || currentSession || `adhoc_${Date.now()}`;
+    try {
+      const response = await fetch(`/api/codegen/save/${sid}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: selectedLanguage,
+          code: editableCode || generatedCode
+        })
+      });
+      const result = await response.json();
+      const button = document.getElementById('save-button');
+      const originalText = button?.textContent;
+      if (result.status === 'success') {
+        if (button) {
+          button.textContent = 'Saved!';
+          setTimeout(() => {
+            button.textContent = originalText || 'Save';
+          }, 2000);
+        }
+        loadSessions();
+      } else {
+        if (button) {
+          button.textContent = 'Error';
+          setTimeout(() => {
+            button.textContent = originalText || 'Save';
+          }, 2000);
+        }
+        alert(`Failed to save: ${result.message || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error saving code:', error);
+      const button = document.getElementById('save-button');
+      const originalText = button?.textContent;
+      if (button) {
+        button.textContent = 'Error';
+        setTimeout(() => {
+          button.textContent = originalText || 'Save';
+        }, 2000);
+      }
+      alert(`Error saving code: ${error.message}`);
+    }
   };
 
   const deleteSession = async (sessionId) => {
@@ -1018,6 +1063,16 @@ const CodegenRecorder = () => {
                     <Copy className="w-4 h-4" />
                     <span>Copy</span>
                   </button>
+                  <button
+                     id="save-button"
+                     onClick={() => saveCode()}
+                     className="flex items-center space-x-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-lg hover:bg-blue-200 transition-colors text-sm"
+                     disabled={!generatedCode && !editableCode}
+                     title="Save generated code to database"
+                   >
+                     <Save className="w-4 h-4" />
+                     <span>Save</span>
+                   </button>
                   <button
                     onClick={() => setShowExportModal(true)}
                     className="flex items-center space-x-2 px-3 py-1 bg-green-100 text-green-800 rounded-lg hover:bg-green-200 transition-colors text-sm"

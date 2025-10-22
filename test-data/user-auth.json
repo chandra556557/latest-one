@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5173",
+      "localStorage": [
+        {
+          "name": "demo-auth-token",
+          "value": "demo-user-token-12345"
+        }
+      ]
+    }
+  ]
+}

@@ -300,6 +300,25 @@ npm test
 node examples/scenario-testing.js
 ```
 
+## 🐧 Red Hat (RHEL) Headless Setup
+
+- Dependencies: install Playwright browsers and OS libs.
+  - `npx playwright install --with-deps`
+  - For headless-only: `npx playwright install --with-deps --no-shell`
+- Use Google Chrome or system Chromium:
+  - Google Chrome (Stable): add repo and install via `dnf install google-chrome-stable`
+  - System Chromium: `dnf install chromium`
+- Environment variables for headless Chrome:
+  - `AI_BROWSER_CHANNEL=chrome` or `AI_BROWSER_CHANNEL=chromium`
+  - Optional for restricted/root environments: `PW_NO_SANDBOX=1` (adds `--no-sandbox --disable-dev-shm-usage`)
+- Start inspector with headless Chrome:
+  - `AI_BROWSER_CHANNEL=chrome node start-with-ai-inspector.js`
+  - Or start server alone: `AI_BROWSER_CHANNEL=chromium npm run dev` (in `ai-element-inspector-js`)
+
+Notes:
+- Headless is the default; no Xvfb is needed unless running headed mode.
+- Prefer not to run browsers as root. If unavoidable, use `PW_NO_SANDBOX=1` and ensure SELinux/apparmor policies permit execution.
+
 ## 📁 Project Structure
 
 ```

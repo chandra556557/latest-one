@@ -15,6 +15,10 @@ export default defineConfig({
         ws: true,
         changeOrigin: true,
       },
+      '/auth': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
   // Prevent Vite from crawling large test workspaces and experimental CT packages
@@ -38,7 +42,13 @@ export default defineConfig({
         '@playwright/experimental-ct-react17',
         '@playwright/experimental-ct-vue',
         '@playwright/experimental-ct-svelte',
-      ]
+      ],
+      output: {
+        manualChunks: {
+          recharts: ['recharts'],
+          lucide: ['lucide-react'],
+        }
+      }
     }
   },
 });

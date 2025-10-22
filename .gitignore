@@ -1,16 +1,49 @@
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Dependencies
+node_modules/
+
+# Build output
+/dist/
+/build/
+
+# Playwright reports and artifacts
+/playwright-report/
+/test-results/
+/allure-results/
+/allure-report/
+
+# Coverage
+/coverage/
+
+# Env files
+.env
+.env.local
+.env.*
+!.env.example
+
+# Vite and cache
+/.vite/
+/.cache/
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+
+# Databases
+*.sqlite
+*.db
+
+# Generated reports
+/reports/
+
+# Large vendored folders not needed in repo
+/playwright-main/
 
 # Editor directories and files
 .vscode/*
@@ -69,3 +102,6 @@ ml_service/venv.bak/
 *.tflite
 model_cache/
 training_data/
+/server/data/executions/
+/playwright-report-e2e-demo/
+/scripts/created-user*.json

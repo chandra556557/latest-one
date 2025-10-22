@@ -92,7 +92,14 @@ router.post('/discover-elements', async (req, res) => {
         const { chromium, firefox, webkit } = await import('playwright');
         
         const browserMap = { chromium, firefox, webkit };
-        const browser = await browserMap[browserName].launch({ headless: true });
+        const channel = process.env.AI_BROWSER_CHANNEL || process.env.PW_CHANNEL;
+        const noSandbox = process.env.PW_NO_SANDBOX === '1';
+        const args = noSandbox ? ['--no-sandbox', '--disable-dev-shm-usage'] : undefined;
+        const browser = await browserMap[browserName].launch(Object.assign(
+            { headless: true },
+            channel && browserName === 'chromium' ? { channel } : {},
+            args ? { args } : {}
+        ));
         const page = await browser.newPage();
 
         try {
@@ -174,7 +181,14 @@ router.post('/analyze-element', async (req, res) => {
         logger.info(`AI element analysis requested for: ${selector} on ${url}`);
 
         const { chromium } = await import('playwright');
-        const browser = await chromium.launch({ headless: true });
+        const channel = process.env.AI_BROWSER_CHANNEL || process.env.PW_CHANNEL;
+        const noSandbox = process.env.PW_NO_SANDBOX === '1';
+        const args = noSandbox ? ['--no-sandbox', '--disable-dev-shm-usage'] : undefined;
+        const browser = await chromium.launch(Object.assign(
+            { headless: true },
+            channel ? { channel } : {},
+            args ? { args } : {}
+        ));
         const page = await browser.newPage();
 
         try {
@@ -273,7 +287,14 @@ router.post('/heal-element', async (req, res) => {
         logger.info(`AI element healing requested for: ${elementId} with selector ${primarySelector}`);
 
         const { chromium } = await import('playwright');
-        const browser = await chromium.launch({ headless: true });
+        const channel = process.env.AI_BROWSER_CHANNEL || process.env.PW_CHANNEL;
+        const noSandbox = process.env.PW_NO_SANDBOX === '1';
+        const args = noSandbox ? ['--no-sandbox', '--disable-dev-shm-usage'] : undefined;
+        const browser = await chromium.launch(Object.assign(
+            { headless: true },
+            channel ? { channel } : {},
+            args ? { args } : {}
+        ));
         const page = await browser.newPage();
 
         try {
